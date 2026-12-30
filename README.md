@@ -6,7 +6,7 @@ Aplicativo desktop de quiz bíblico interativo desenvolvido para a **Igreja Pres
 
 ## 🎯 Sobre o Projeto
 
-O **Show do Cristão** é um aplicativo instalável para Windows que permite ao apresentador de uma gincana conduzir um quiz bíblico com:
+O **Show do Cristão** é um aplicativo portátil para Windows x64 que permite ao apresentador de uma gincana conduzir um quiz bíblico com:
 
 - **Mural de perguntas** estilo game show, onde as equipes escolhem o número da pergunta.
 - **Ampulheta indicativa** por pergunta. O aplicativo verifica a letra confirmada pelo apresentador.
@@ -17,7 +17,24 @@ O **Show do Cristão** é um aplicativo instalável para Windows que permite ao 
 - **Cadastro de perguntas** dentro do app (criar, editar, excluir, importar e exportar), salvas em um arquivo JSON simples e editável.
 - **Funcionamento 100% offline**, pensado para locais sem internet (uso em notebook espelhado na TV).
 
-A Etapa 11 foi concluída e validada em 30/12/2026. Consulte o [relatório de qualidade](./docs/relatorio-qualidade.md) para ver os testes, as correções e os limites da verificação. O instalador está previsto na Etapa 12.
+A Etapa 12 foi concluída e validada em 30/12/2026. A versão 1.0.0 é exclusivamente portátil. Consulte o [relatório de qualidade da Etapa 11](./docs/relatorio-qualidade.md) e a [verificação do executável](./docs/plano-desenvolvimento.md#verificação-da-versão-portátil).
+
+## Como usar a versão portátil
+
+1. Crie uma pasta para a gincana no computador ou no pen drive e coloque nela o arquivo `ShowDoCristao-Portable-1.0.0.exe`. A pasta precisa permitir gravação.
+2. Abra o executável com dois cliques e aguarde a extração temporária. A aplicação funciona offline, sem instalação, sem Node.js no computador do evento e sem criar atalhos.
+3. Ao abrir o cadastro ou iniciar uma gincana pela primeira vez, confira as 20 perguntas de exemplo. Para trazer perguntas de uma versão anterior, exporte o JSON no cadastro antigo e importe no portátil.
+4. Para trocar de computador, **feche a janela e copie o executável junto com toda a pasta `Dados`**. Aguarde a gravação e ejete o pen drive com segurança. Levar apenas o executável para uma pasta vazia inicia um perfil novo.
+
+| Arquivo ou pasta ao lado do executável | Conteúdo |
+|---|---|
+| `Dados/perguntas/` | Banco de perguntas e cópias de segurança |
+| `Dados/partida.json` | Última partida interrompida, após a primeira resposta concluída |
+| `Dados/Perfil/` | Preferências de tema e áudio e arquivos internos da sessão do Electron |
+
+Para atualizar, faça uma cópia de segurança de `Dados` e substitua somente o executável com o programa fechado. Para manter duas gincanas independentes, use pastas separadas. Se o aplicativo avisar que não conseguiu gravar, verifique o espaço livre e copie a pasta para um local com permissão de escrita.
+
+O executável é distribuído sem assinatura digital. O [Windows SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) pode mostrar um aviso. Confira a origem e compare a saída de `Get-FileHash .\ShowDoCristao-Portable-1.0.0.exe -Algorithm SHA256` com o arquivo `.sha256` recebido de uma fonte confiável.
 
 ---
 
@@ -32,7 +49,7 @@ A Etapa 11 foi concluída e validada em 30/12/2026. Consulte o [relatório de qu
 | **Node.js** | Acesso ao sistema de arquivos local |
 | **ESLint** | Análise estática do código da aplicação e dos scripts |
 | **Vitest** | Testes unitários (regras do jogo, perguntas e armazenamento) |
-| **electron-builder** *(Etapa 12)* | Geração do instalador `.exe` para Windows |
+| **electron-builder** | Geração do executável portátil para Windows x64 |
 
 ---
 
@@ -60,17 +77,21 @@ Estrutura do projeto:
 
 ```
 show-do-cristao/
+├── build/                       # Ícone da Bíblia em SVG e ICO
+├── electron-builder.json        # Distribuição portátil para Windows x64
 ├── docs/                        # Documentação do projeto
 │   ├── identidade-visual.md     # Guia oficial de cores, tipografia e layout da Bíblia
 │   └── plano-desenvolvimento.md # Roteiro completo de todas as etapas e decisões
 ├── electron/                    # Processo principal do Electron (janela nativa)
 │   ├── main.ts                  # Janela, ciclo de vida, tela cheia e segurança
+│   ├── portable.ts              # Preparação e verificação da pasta Dados
 │   ├── preload.ts               # Ponte segura entre o Electron e o React
 │   ├── gameIpc.ts              # Fila de leitura, gravação e exclusão da partida
 │   ├── writeAtomic.ts          # Substituição segura de arquivos
 │   └── questionsIpc.ts          # Leitura/gravação do arquivo de perguntas, importar/exportar
 ├── scripts/
-│   └── test-electron.mjs         # Regressão no Electron de produção com dados temporários
+│   ├── test-electron.mjs        # Regressão no Electron com dados temporários
+│   └── test-portable.mjs        # Teste do executável em duas pastas temporárias
 ├── src/
 │   ├── assets/
 │   │   ├── audio/               # Efeitos sonoros do quiz
@@ -126,6 +147,8 @@ npm run dev
 | `npm run review -- --podium` | Abre uma partida de demonstração com quatro equipes e aguarda o primeiro clique no pódio |
 | `npm run test:watch` | Executa os testes em modo contínuo, rodando de novo a cada alteração |
 | `npm run typecheck` | Verifica a tipagem do TypeScript sem gerar build |
+| `npm run dist` | Compila a aplicação e gera o portátil x64 e o SHA-256 em `release/` |
+| `npm run test:portable` | Testa uma cópia do executável gerado e confere a retomada em outra pasta |
 
 ### Verificação antes da entrega
 
@@ -138,6 +161,12 @@ O comando executa, em sequência, ESLint, Vitest, o build com verificação de t
 A suíte inclui três partidas consecutivas de 20 perguntas, com 2, 3 e 4 equipes. Ela bloqueia requisições externas na sessão de teste durante essas partidas, verifica a gravação de cada resposta e confere os resultados no pódio. Também fecha e reabre o Electron para testar a recuperação dos dados e exercita bancos com 100 e 500 perguntas.
 
 O teste abre o app com uma pasta de dados temporária e remove esse perfil ao terminar. A Bíblia do menu, o layout compartilhado entre cadastro e configuração, o mural e a pergunta ativa são conferidos em 1280×720 e 1920×1080. As falhas de leitura e gravação e as escolhas de arquivos são simuladas apenas no processo criado pelo teste. As perguntas reais do usuário são preservadas. Capturas dos fluxos ficam em `scratch/`, pasta ignorada pelo Git.
+
+### Como gerar e verificar o portátil
+
+No Windows x64, depois de `npm run check`, execute `npm run dist` e então `npm run test:portable`. A primeira geração pode precisar de internet para baixar as ferramentas. Distribua o `.exe` da raiz de `release/` e a soma de verificação. A pasta `win-unpacked` é intermediária.
+
+O teste cria cópias em pastas temporárias com acentos e espaços, abre o executável real, verifica o som e o movimento, grava uma partida, altera o cadastro e reabre a cópia no outro destino. O teste não modifica os dados do portátil entregue.
 
 ### Como conferir as animações da Bíblia
 
@@ -164,17 +193,13 @@ Os efeitos curtos usam a Web Audio API. Os dois arquivos em `src/assets/audio/` 
 | `F11` | Entra/sai da tela cheia |
 | `Esc` | Sai da tela cheia |
 
-O aplicativo permite uma única instância. Ao abri-lo novamente, a janela existente é trazida para frente; se estiver minimizada, ela é restaurada.
+O aplicativo permite uma única instância por pasta de dados. Ao abri-lo novamente, a janela existente é trazida para frente; se estiver minimizada, ela é restaurada.
 
 ---
 
 ## ❓ Perguntas
 
-As perguntas são gerenciadas pela tela **Perguntas** do app (o botão **Abrir pasta das perguntas** abre a pasta direto no Explorador de Arquivos) e ficam salvas em:
-
-```
-%APPDATA%\show-do-cristao\perguntas\perguntas.json
-```
+A tela **Perguntas** gerencia o banco. O botão **Abrir pasta das perguntas** abre a pasta no Explorador de Arquivos. A versão portátil usa `Dados\perguntas\perguntas.json` ao lado do executável. O ambiente de desenvolvimento continua usando `%APPDATA%\show-do-cristao\perguntas\perguntas.json`.
 
 Na primeira abertura, o arquivo é criado com as perguntas padrão de `src/data/perguntas.json` (dados de teste). Ele também pode ser editado à mão ou substituído (ex.: por um arquivo gerado por IA), desde que siga o formato:
 
@@ -221,7 +246,7 @@ Essas proteções foram implementadas na **Etapa 5.1**, antes do avanço para o 
 
 Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **Continuar Gincana** na capa. O mural recupera os nomes, a ordem das equipes, as regras, as perguntas originais e os resultados, mesmo que o cadastro tenha mudado.
 
-- A gravação ocorre ao concluir cada pergunta, inclusive quando ninguém pontua, e ao desfazer. O arquivo fica em `%APPDATA%\show-do-cristao\partida.json`, separado do cadastro.
+- A gravação ocorre ao concluir cada pergunta, inclusive quando ninguém pontua, e ao desfazer. O portátil grava em `Dados\partida.json` e o modo de desenvolvimento usa `%APPDATA%\show-do-cristao\partida.json`.
 - Um erro com roubo disponível só fecha a pergunta ao confirmar a tentativa de roubo, revelar a resposta ou voltar ao mural. Se o app fechar antes disso, a pergunta ficará disponível desde o início. Antes da primeira pergunta concluída ainda não existe partida salva.
 - **Encerrar Gincana** apaga o arquivo de retomada após confirmação. Na capa, **Nova Gincana** permite configurar outra partida e pede confirmação antes de apagar a anterior. Se a gravação falhar, use **Tentar novamente** antes de fechar a janela.
 
@@ -269,7 +294,7 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 - ✅ **Etapa 9 — concluída e validada em 30/12/2026.** Pódio na Bíblia aberta, revelação manual, estatísticas por equipe, vitória compartilhada e confetes.
 - ✅ **Etapa 10 — concluída e validada em 30/12/2026.** Efeitos offline, volume e mudo persistentes, teste de som e texto dimensionado para a TV.
 - ✅ **Etapa 11 — concluída e validada em 30/12/2026.** Testes de partidas completas, retomada, uso offline e resistência. O [relatório de qualidade](./docs/relatorio-qualidade.md) detalha as correções.
-- 🔜 A próxima etapa trata do instalador para Windows.
+- ✅ **Etapa 12 — concluída e validada em 30/12/2026.** Executável portátil para Windows x64, com dados ao lado do programa. O instalador ficou para avaliação futura.
 
 > Veja o [plano de desenvolvimento](./docs/plano-desenvolvimento.md) para acompanhar o progresso detalhado de cada etapa.
 
@@ -296,7 +321,7 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 | 9 — Pódio & Revelação Final | ✅ Concluído e validado |
 | 10 — Efeitos Audiovisuais & Ajustes de Projeção | ✅ Concluído e validado |
 | 11 — Qualidade: Lint, Testes Automatizados & Integrados | ✅ Concluído e validado |
-| 12 — Geração do Instalador `.exe` | ⏳ Pendente |
+| 12 — Executável portátil para Windows x64 | ✅ Concluído e validado |
 | 13 — CI/CD (GitHub Actions e/ou GitLab) | ⏳ Pendente |
 
 ---

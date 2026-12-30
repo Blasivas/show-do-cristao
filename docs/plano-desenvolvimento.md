@@ -34,7 +34,7 @@ Cada etapa também traz uma seção **"Pontos a validar"**: são dúvidas e suge
 - [x] **Etapa 9:** Tela de Encerramento & Grande Pódio *(Concluído e validado em 30/12/2026)*
 - [x] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção *(Concluído e validado em 30/12/2026)*
 - [x] **Etapa 11:** Qualidade, lint e testes integrados de ponta a ponta *(Concluído e validado em 30/12/2026)*
-- [ ] **Etapa 12:** Geração do Instalador Windows (`.exe` com `electron-builder`)
+- [x] **Etapa 12:** Executável portátil para Windows x64 *(Concluído e validado em 30/12/2026)*
 - [ ] **Etapa 13:** Automação com CI/CD (GitHub Actions e/ou GitLab CI/CD) *(Para aprendizado)*
 
 ---
@@ -127,6 +127,9 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 | D80 | 2026-12-30 | **Verificação obrigatória.** Rodar `npm run check` antes de cada entrega e registrar a regra no `AGENTS.md`. |
 | D81 | 2026-12-30 | **Relatório.** Registrar os resultados, as falhas encontradas, as correções e as pendências. |
 | D82 | 2026-12-30 | **Interface.** Preservar o desenho aprovado e corrigir apenas defeitos. |
+| D83 | 2026-12-30 | **Distribuição.** O usuário escolheu somente a versão portátil na Etapa 12. A decisão sobre um instalador fica para depois dos testes de uso. |
+| D84 | 2026-12-30 | **Dados portáteis.** Usar a pasta `Dados` ao lado do executável para perguntas, cópias de segurança, partida e preferências. Transportar a pasta com a aplicação fechada. |
+| D85 | 2026-12-30 | **Identidade e formato.** Show do Cristão 1.0.0 para Windows x64, ícone próprio de Bíblia marrom com chama dourada, 20 perguntas de exemplo e soma de verificação SHA-256. |
 
 ---
 
@@ -674,18 +677,24 @@ O usuário aprovou a Etapa 11 em 30/12/2026 e autorizou o commit e o push.
 
 ---
 
-### 🔹 Etapa 12: Geração do Instalador Windows (.exe)
-**Objetivo:** Entregar o arquivo executável final pronto para uso em qualquer PC/Notebook Windows.
-- [ ] Configurar o `electron-builder` (no `package.json` ou em `electron-builder.json`) com nome, versão e metadados.
-- [ ] Criar o ícone do aplicativo (`.ico` com 256×256).
-- [ ] Executar script de build de produção (`npm run dist`).
-- [ ] Gerar o arquivo instalador com nome sem acentos: `ShowDoCristao-Setup-1.0.0.exe`.
-- [ ] Documentar o aviso do **Windows SmartScreen** (o instalador não terá assinatura digital) e como prosseguir com a instalação.
-- **Validação:** Instalar o aplicativo em uma pasta do Windows e conferir a abertura pelo atalho da Área de Trabalho.
+### 🟩 Etapa 12: Executável portátil para Windows x64 `[CONCLUÍDO E VALIDADO]`
 
-**Pontos a validar:**
-- Versão portátil (`.exe` que roda sem instalar, útil em pen drive) além do instalador?
-- Uso do nome/logo oficial da IPB: confirmar se há autorização para uso do símbolo.
+A gincana pode ser preparada em um computador e levada para outro em uma pasta gravável. A decisão D83 substitui a proposta original de gerar um instalador.
+
+- [x] Configurar o `electron-builder` 26.18.0 exclusivamente para o formato portátil x64. A geração local usa `npm run dist` com publicação desativada.
+- [x] Criar o ícone original em SVG e ICO com nove tamanhos, de 16 a 256 pixels.
+- [x] Gerar `release/ShowDoCristao-Portable-1.0.0.exe` e o arquivo de verificação `.sha256`, sem assinatura digital.
+- [x] Preparar `Dados/perguntas`, `Dados/Perfil` e `Dados/partida.json` ao lado do lançador. Verificar a permissão de escrita antes de abrir o jogo. Manter os dados de desenvolvimento separados.
+- [x] Adicionar o teste `npm run test:portable` para executar o pacote em duas pastas independentes e verificar a retomada com o banco editado, o áudio, os temas e as animações.
+- [x] Documentar a transferência, atualização e verificação de origem no [README](../README.md#como-usar-a-versão-portátil).
+
+#### Verificação da versão portátil
+
+No Windows 10 x64, `npm run check` aprovou o lint, os 106 testes unitários, a tipagem, o build, as animações e 46 cenários no Electron. `npm run test:portable` confirmou a gravação e a retomada ao copiar o pacote entre duas pastas locais com acentos e espaços. A cópia preservou o banco editado, as perguntas originais da partida, o tema e o mudo. A auditoria do npm terminou sem alertas. O teste local não abrangeu uma unidade USB física nem outro computador.
+
+**Validação do usuário**
+
+O usuário aprovou a Etapa 12 em 30/12/2026 e autorizou o commit e o push. Antes do evento, recomenda-se testar o tempo de abertura no computador de destino. Para conferir a transferência, fechar a aplicação após responder uma pergunta, levar o executável junto com `Dados` e escolher **Continuar Gincana** no outro computador.
 
 ---
 
@@ -695,7 +704,7 @@ O usuário aprovou a Etapa 11 em 30/12/2026 e autorizou o commit e o push.
   - `lint` / `typecheck`: validação estática do código TypeScript.
   - `test`: testes unitários do Vitest.
   - `build`: compilação da aplicação React e Electron.
-  - `package`: geração automática do `.exe` do instalador como artefato de download.
+  - `package`: geração automática do `.exe` portátil e da soma SHA-256 como artefatos de download.
 - [ ] Executar a pipeline em um **runner local (Windows)** usando o hardware da própria máquina (GitHub self-hosted runner ou GitLab Runner).
 - [ ] Testar a pipeline disparando um `git push`.
 - **Validação:** Visualizar a pipeline verde e baixar o `.exe` gerado automaticamente pela esteira de CI/CD.

@@ -9,7 +9,7 @@ interface QuestionsFileApi {
   importFile(): Promise<string | null>;
   /** Abre a janela "Salvar como"; retorna `false` se cancelado */
   exportFile(content: string): Promise<boolean>;
-  /** Abre no Explorador de Arquivos a pasta das perguntas (`%APPDATA%\show-do-cristao\perguntas`) */
+  /** Abre no Explorador de Arquivos a pasta das perguntas (na versão portátil, `Dados/perguntas`) */
   openFolder(): Promise<void>;
 }
 

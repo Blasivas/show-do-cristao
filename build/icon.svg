@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="leather" x2=".7" y2="1">
+      <stop stop-color="#944e27"/><stop offset=".45" stop-color="#562a18"/><stop offset="1" stop-color="#28140e"/>
+    </linearGradient>
+    <linearGradient id="spine">
+      <stop stop-color="#2b140c"/><stop offset=".31" stop-color="#9b5530"/><stop offset=".85" stop-color="#482010"/><stop offset="1" stop-color="#261108"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".35" y2="1">
+      <stop stop-color="#fff2b3"/><stop offset=".32" stop-color="#edb141"/><stop offset=".67" stop-color="#ffe182"/><stop offset="1" stop-color="#bf7419"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#ae6b2a"/><stop offset=".45" stop-color="#ffe9a3"/><stop offset="1" stop-color="#dda358"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-6 256 256)">
+    <path d="M116 34H416Q440 34 440 58V456Q440 474 422 474H116Q63 474 63 420V88Q63 34 116 34Z" fill="#31170e" stroke="#241109" stroke-width="10"/>
+    <path d="M115 394H427V454H115Q78 454 78 424T115 394" fill="url(#paper)"/>
+    <path d="M105 429H427M105 442H427" stroke="#9a5e20" stroke-width="3" opacity=".48"/>
+    <path d="M310 413H372V499L341 476L310 499Z" fill="#b32132" stroke="#640d1b" stroke-width="5"/>
+    <path d="M115 32H421Q446 32 446 57V387Q446 407 424 407H115Q77 407 63 436V85Q63 32 115 32Z" fill="url(#leather)" stroke="#32170e" stroke-width="10"/>
+    <path d="M119 35V402Q84 402 67 421V86Q67 35 119 35" fill="url(#spine)"/>
+    <path d="M69 108Q89 91 119 91M69 334Q89 317 119 317" fill="none" stroke="url(#gold)" stroke-width="13"/>
+    <path d="M149 86Q172 86 172 63H392Q392 86 416 86V351Q392 351 392 375H172Q172 351 149 351Z" fill="none" stroke="url(#gold)" stroke-width="8"/>
+    <path d="M269 333C172 311 179 222 237 174Q227 211 250 219C288 185 260 145 276 100C304 145 380 195 367 262Q357 315 301 333C347 285 308 250 293 209C286 248 229 281 269 333Z" fill="url(#gold)"/>
+  </g>
+</svg>

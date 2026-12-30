@@ -20,7 +20,9 @@
     "typecheck": "tsc",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "check": "npm run lint && npm test && npm run build && npm run test:animations && npm run test:electron"
+    "check": "npm run lint && npm test && npm run build && npm run test:animations && npm run test:electron",
+    "dist": "npm run build && electron-builder --win portable --x64 --publish never && node scripts/portable-hash.mjs",
+    "test:portable": "node scripts/test-portable.mjs"
   },
   "dependencies": {
     "@fontsource/roboto": "5.3.0",
@@ -39,6 +41,7 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "6.1.1",
     "electron": "44.13.3",
+    "electron-builder": "26.18.0",
     "eslint": "10.17.0",
     "globals": "17.4.0",
     "tailwindcss": "4.3.3",
@@ -47,5 +50,13 @@
     "vite": "8.4.5",
     "vite-plugin-electron": "1.1.2",
     "vitest": "5.1.2"
+  },
+  "author": "Show do Cristão",
+  "overrides": {
+    "app-builder-lib": {
+      "semver@7": "7.8.6",
+      "tar@7": "8.2.3",
+      "minimatch@9 || 10": "11.0.31"
+    }
   }
 }
