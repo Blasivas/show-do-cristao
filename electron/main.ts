@@ -3,6 +3,7 @@ import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { registerQuestionsIpc } from './questionsIpc';
+import { registerGameIpc } from './gameIpc';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -80,6 +81,12 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     registerQuestionsIpc(isTrustedUrl);
+    const waitForGame = registerGameIpc(isTrustedUrl);
+    app.on('window-all-closed', async () => {
+      if (process.platform === 'darwin') return;
+      await waitForGame();
+      if (BrowserWindow.getAllWindows().length === 0) app.quit();
+    });
     createWindow();
 
     app.on('activate', () => {
@@ -87,7 +94,4 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
 }

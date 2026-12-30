@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { IpcMainInvokeEvent } from 'electron';
 import { registerQuestionsIpc } from './questionsIpc';
+import { registerGameIpc } from './gameIpc';
 
 type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<unknown>;
 
@@ -38,6 +39,34 @@ afterEach(async () => {
   expect(path.dirname(root)).toBe(path.resolve(os.tmpdir()));
   expect(path.basename(root)).toMatch(/^sdc-ipc-test-/);
   await fs.rm(root, { recursive: true, force: true });
+});
+
+describe('gravação da partida via IPC', () => {
+  it('ordena respostas, leitura e encerramento sem alterar o cadastro', async () => {
+    const waitForGame = registerGameIpc(url => url === event.senderFrame!.url);
+    await write(payload(1));
+    expect(await invoke('game:read')).toBeNull();
+    const first = invoke('game:write', 'primeira');
+    const second = invoke('game:write', 'segunda');
+    const current = invoke('game:read');
+    const end = invoke('game:write', null);
+    await waitForGame();
+    await Promise.all([first, second, end]);
+    expect(await current).toBe('segunda');
+    expect(await invoke('game:read')).toBeNull();
+    expect(await read()).toBe(payload(1));
+  });
+
+  it('recusa outra origem e preserva a partida após uma gravação inválida', async () => {
+    registerGameIpc(url => url === event.senderFrame!.url);
+    await invoke('game:write', 'original');
+    const foreign = { senderFrame: { url: 'app://outro' } } as IpcMainInvokeEvent;
+    expect(() => state.handlers.get('game:write')!(foreign, null)).toThrow('Origem não autorizada');
+    await expect(invoke('game:write', {})).rejects.toThrow('Partida inválida');
+    expect(await invoke('game:read')).toBe('original');
+    await invoke('game:write', 'nova');
+    expect(await invoke('game:read')).toBe('nova');
+  });
 });
 
 describe('gravação das perguntas via IPC', () => {

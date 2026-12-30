@@ -14,7 +14,8 @@ interface QuestionViewProps {
   timerSeconds: number | null;
   openingFrom: DOMRectReadOnly | null;
   onOpened: () => void;
-  onBack: (result?: AnswerResult, stealResult?: AnswerResult) => void;
+  onResolve: (result: AnswerResult, stealResult?: AnswerResult) => void;
+  onBack: () => void;
 }
 
 const OPEN_DURATION = 460;
@@ -29,8 +30,10 @@ type Round =
   | { phase: 'resolved'; result: AnswerResult; eliminatedIndex?: number };
 
 export default function QuestionView({
-  number, question, team, stealTeam, timerSeconds, openingFrom, onOpened, onBack,
+  number, question, team: initialTeam, stealTeam: initialStealTeam, timerSeconds, openingFrom, onOpened, onResolve, onBack,
 }: QuestionViewProps) {
+  // O rodízio avança ao confirmar, mas a folha ainda mostra quem respondeu.
+  const [{ team, stealTeam }] = useState({ team: initialTeam, stealTeam: initialStealTeam });
   const [round, setRound] = useState<Round>({ phase: 'answering' });
   const [selection, setSelection] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -66,6 +69,8 @@ export default function QuestionView({
       return;
     }
     setRound({ phase: 'resolved', result, eliminatedIndex });
+    if (stealing) onResolve('wrong', result);
+    else onResolve(result);
   }
 
   function offerSteal() {
@@ -77,14 +82,8 @@ export default function QuestionView({
   }
 
   function returnToBoard() {
-    if (round.phase === 'resolved') {
-      if (stealing) onBack('wrong', round.result);
-      else onBack(round.result);
-    } else if (round.phase === 'offer-steal' || round.phase === 'steal') {
-      onBack('wrong');
-    } else {
-      onBack();
-    }
+    if (round.phase === 'offer-steal' || round.phase === 'steal') onResolve('wrong');
+    onBack();
   }
 
   useLayoutEffect(() => {
@@ -206,7 +205,10 @@ export default function QuestionView({
             )}
             {round.phase === 'offer-steal' && (
               <>
-                <button type="button" className={NEUTRAL_CONTROL} onClick={() => setRound({ phase: 'resolved', result: 'wrong' })}>Revelar resposta</button>
+                <button type="button" className={NEUTRAL_CONTROL} onClick={() => {
+                  setRound({ phase: 'resolved', result: 'wrong' });
+                  onResolve('wrong');
+                }}>Revelar resposta</button>
                 <button type="button" className={PRIMARY_CONTROL} onClick={offerSteal}>Dar chance de roubo</button>
               </>
             )}

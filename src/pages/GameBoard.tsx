@@ -1,5 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Flag } from 'lucide-react';
+import { Flag, Undo2, Eye } from 'lucide-react';
+import Button from '@/components/Button';
+import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import OpenBookLayout from '@/components/OpenBookLayout';
 import QuestionBoard from '@/components/QuestionBoard';
@@ -8,15 +10,20 @@ import { getAnsweredIds } from '@/game/engine';
 import { getTeamPresetById } from '@/game/teams';
 import QuestionView from './QuestionView';
 
+type Dialog = 'end' | 'undo' | 'reveal' | 'scores';
+
 export default function GameBoard() {
-  const { gameState, currentTeam, nextTeam, activeQuestion, openQuestion, resolveCurrentQuestion, goToScreen, resetGame, isGameOver } = useGame();
-  const [confirmEnd, setConfirmEnd] = useState(false);
+  const { gameState, currentTeam, nextTeam, activeQuestion, openQuestion, resolveCurrentQuestion,
+    goToScreen, resetGame, isGameOver, undo, scores, saveFailed, retrySave } = useGame();
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [endFailed, setEndFailed] = useState(false);
   const [openingFrom, setOpeningFrom] = useState<DOMRect | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const lastChosen = useRef<number | null>(null);
   const choosing = useRef(false);
-  const restoreEndFocus = useRef(false);
+  const restoreFocus = useRef<HTMLElement | null>(null);
   const viewingQuestion = activeQuestion !== null;
   const finishOpening = useCallback(() => setOpeningFrom(null), []);
 
@@ -29,16 +36,37 @@ export default function GameBoard() {
   }, [viewingQuestion]);
 
   useLayoutEffect(() => {
-    if (confirmEnd || !restoreEndFocus.current) return;
-    restoreEndFocus.current = false;
-    board.current?.querySelector<HTMLButtonElement>('[data-book-primary]')?.focus();
-  }, [confirmEnd]);
+    if (dialog || !restoreFocus.current) return;
+    const target = restoreFocus.current;
+    restoreFocus.current = null;
+    (target.matches(':disabled') ? heading.current : target)?.focus();
+  }, [dialog]);
+
+  function openDialog(next: Dialog) {
+    restoreFocus.current = next === 'end'
+      ? board.current?.querySelector<HTMLButtonElement>('[data-book-primary]') ?? null
+      : document.activeElement as HTMLElement;
+    setEndFailed(false);
+    setDialog(next);
+  }
+
+  const closeDialog = () => setDialog(null);
+
+  async function confirmEnd() {
+    setEnding(true);
+    try {
+      await resetGame();
+    } catch {
+      setEndFailed(true);
+      setEnding(false);
+    }
+  }
 
   if (!gameState || !currentTeam) {
     return (
       <main className="flex h-full flex-col items-center justify-center gap-4">
         <p>Nenhuma partida em andamento.</p>
-        <button type="button" className="underline" onClick={resetGame}>Voltar ao menu inicial</button>
+        <button type="button" className="underline" onClick={() => goToScreen('menu')}>Voltar ao menu inicial</button>
       </main>
     );
   }
@@ -46,7 +74,7 @@ export default function GameBoard() {
   const answeredIds = getAnsweredIds(gameState);
   const remaining = gameState.questions.length - answeredIds.size;
   const teamPreset = getTeamPresetById(currentTeam.id);
-  const inactive = confirmEnd || viewingQuestion;
+  const inactive = Boolean(dialog) || viewingQuestion;
   const inactiveProps = inactive ? { inert: '' } : {};
 
   return (
@@ -55,8 +83,13 @@ export default function GameBoard() {
         <OpenBookLayout
           title="Mural da Gincana Bíblica"
           headingRef={heading}
-          onBack={() => setConfirmEnd(true)}
-          primaryAction={{ label: 'Encerrar Gincana', icon: <Flag aria-hidden="true" className="size-4" />, onClick: () => setConfirmEnd(true) }}
+          onBack={() => openDialog('end')}
+          actions={
+            <Button className="h-8" disabled={!gameState.history.length} onClick={() => openDialog('undo')}>
+              <Undo2 aria-hidden="true" className="size-4" /> Desfazer
+            </Button>
+          }
+          primaryAction={{ label: 'Encerrar Gincana', icon: <Flag aria-hidden="true" className="size-4" />, onClick: () => openDialog('end') }}
           toolbar={
             <div className="flex w-full items-center justify-between gap-4">
               <p className="truncate" aria-live="polite">
@@ -64,13 +97,19 @@ export default function GameBoard() {
                   <>Vez de escolher{' '}<strong className={teamPreset?.theme.configAccent} title={currentTeam.name}>{currentTeam.name}</strong></>
                 )}
               </p>
-              <p className="shrink-0 tabular-nums"><strong>{remaining}</strong> de {gameState.questions.length} disponíveis</p>
+              <div className="flex shrink-0 items-center gap-4">
+                <p className="tabular-nums"><strong>{remaining}</strong> de {gameState.questions.length} disponíveis</p>
+                <button type="button" onClick={() => openDialog('reveal')}
+                  className="inline-flex items-center gap-1.5 border-l border-current/30 py-1 pl-4 text-[11px] hover:underline">
+                  <Eye aria-hidden="true" className="size-3.5" /> Ver placar
+                </button>
+              </div>
             </div>
           }
         >
           {(['left', 'right'] as const).map(side => (
             <QuestionBoard key={side} side={side} questions={gameState.questions} answeredIds={answeredIds} finished={gameState.finished} onChoose={(number, card) => {
-              if (choosing.current || confirmEnd) return;
+              if (choosing.current || dialog) return;
               choosing.current = true;
               lastChosen.current = number;
               setOpeningFrom(card.getBoundingClientRect());
@@ -88,21 +127,65 @@ export default function GameBoard() {
           timerSeconds={gameState.config.timerSeconds}
           openingFrom={openingFrom}
           onOpened={finishOpening}
-          onBack={(result, stealResult) => {
+          onResolve={(result, stealResult) => resolveCurrentQuestion(activeQuestion.question.id, result, stealResult)}
+          onBack={() => {
             finishOpening();
-            if (result) resolveCurrentQuestion(activeQuestion.question.id, result, stealResult);
-            else goToScreen('board');
+            goToScreen('board');
           }}
         />
       )}
 
-      {confirmEnd && (
+      {saveFailed && !dialog && (
+        <div role="alert" className="absolute left-1/2 top-1 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-red-950 px-4 py-2 text-sm text-white shadow-lg">
+          A partida não foi salva.
+          <button type="button" className="underline" onClick={retrySave}>Tentar novamente</button>
+        </div>
+      )}
+
+      {dialog === 'undo' && (
+        <ConfirmDialog
+          title="Desfazer a última jogada?"
+          message="A pergunta voltará a ficar disponível. O placar e a vez de escolher voltarão ao estado anterior, inclusive se houve roubo."
+          onCancel={closeDialog}
+          actions={[{ label: 'Sim, desfazer', onClick: () => { undo(); closeDialog(); } }]}
+        />
+      )}
+
+      {dialog === 'reveal' && (
+        <ConfirmDialog
+          title="Mostrar o placar?"
+          message="Todos que estiverem vendo a tela poderão ver os pontos das equipes."
+          onCancel={closeDialog}
+          actions={[{ label: 'Mostrar placar', onClick: () => setDialog('scores') }]}
+        />
+      )}
+
+      {dialog === 'scores' && (
+        <Modal title="Placar da gincana" onClose={closeDialog}
+          footer={<Button autoFocus onClick={closeDialog}>Ocultar placar</Button>}>
+          <dl className="space-y-2.5">
+            {gameState.config.teams.map(team => {
+              const theme = getTeamPresetById(team.id)?.theme;
+              return (
+                <div key={team.id} className={`flex items-center justify-between gap-4 rounded-lg border px-5 py-3 ${theme?.configCard}`}>
+                  <dt className={`break-all text-lg font-bold ${theme?.configAccent}`}>{team.name}</dt>
+                  <dd className="shrink-0 text-2xl font-bold tabular-nums">{scores[team.id]} <span className="text-sm font-normal">pts</span></dd>
+                </div>
+              );
+            })}
+          </dl>
+        </Modal>
+      )}
+
+      {dialog === 'end' && (
         <ConfirmDialog
           title="Encerrar a Partida"
-          message="Deseja encerrar a gincana atual e voltar ao menu inicial?"
+          message={endFailed ? 'Não foi possível apagar a partida salva. Tente novamente ou continue jogando.'
+            : 'Deseja encerrar a gincana atual e voltar ao menu inicial? A partida salva será apagada.'}
           cancelLabel="Continuar Partida"
-          onCancel={() => { restoreEndFocus.current = true; setConfirmEnd(false); }}
-          actions={[{ label: 'Sim, Encerrar', variant: 'danger', onClick: resetGame }]}
+          busy={ending}
+          onCancel={closeDialog}
+          actions={[{ label: 'Sim, Encerrar', variant: 'danger', onClick: confirmEnd }]}
         />
       )}
     </div>

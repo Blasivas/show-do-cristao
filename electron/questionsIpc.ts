@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { writeAtomic } from './writeAtomic';
 
 const FILE_NAME = 'perguntas.json';
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -28,18 +29,6 @@ async function migrateLegacyFiles() {
     const target = path.join(questionsDir(), name);
     const exists = await fs.access(target).then(() => true, () => false);
     if (!exists) await fs.rename(path.join(root, name), target);
-  }
-}
-
-// Só substitui o banco depois de terminar a gravação; cada operação possui seu próprio temporário.
-async function writeAtomic(file: string, content: string) {
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${randomUUID()}.tmp`;
-  try {
-    await fs.writeFile(temp, content, { encoding: 'utf-8', flag: 'wx', flush: true });
-    await fs.rename(temp, file);
-  } finally {
-    await fs.rm(temp, { force: true }).catch(() => {});
   }
 }
 

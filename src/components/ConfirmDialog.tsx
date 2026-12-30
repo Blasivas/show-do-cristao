@@ -15,22 +15,24 @@ interface ConfirmDialogProps {
   actions?: ConfirmAction[];
   cancelLabel?: string;
   onCancel: () => void;
+  busy?: boolean;
 }
 
 /** Janela de confirmação reutilizável (também será usada no "Encerrar Gincana") */
-export default function ConfirmDialog({ title, message, actions = [], cancelLabel = 'Cancelar', onCancel }: ConfirmDialogProps) {
+export default function ConfirmDialog({ title, message, actions = [], cancelLabel = 'Cancelar', onCancel, busy = false }: ConfirmDialogProps) {
   return (
     <Modal
       title={title}
       onClose={onCancel}
+      busy={busy}
       footer={
         <>
           {/* O foco começa em "Cancelar" para que um Enter acidental não confirme uma ação destrutiva */}
-          <Button autoFocus onClick={onCancel}>
+          <Button autoFocus disabled={busy} onClick={onCancel}>
             {cancelLabel}
           </Button>
           {actions.map((action) => (
-            <Button key={action.label} variant={action.variant ?? 'primary'} onClick={action.onClick}>
+            <Button key={action.label} disabled={busy} variant={action.variant ?? 'primary'} onClick={action.onClick}>
               {action.label}
             </Button>
           ))}

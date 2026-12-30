@@ -4,7 +4,7 @@ export const BOOK_TRANSITION_DURATION = 800;
 
 export interface BookMotion {
   direction: 'opening' | 'closing';
-  target: 'questions' | 'config';
+  target: 'questions' | 'config' | 'board';
   startTransform: string;
 }
 

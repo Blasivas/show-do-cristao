@@ -12,6 +12,7 @@ import { useGame } from '@/contexts/GameContext';
 import { errorMessage, getGameQuestions } from '@/services/questionStorage';
 import OpenBookLayout, { BookPage } from '@/components/OpenBookLayout';
 import PageTurnLayer from '@/components/PageTurnLayer';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import QuestionBoard from '@/components/QuestionBoard';
 import { TEAM_PRESETS, getTeamPresetById } from '@/game/teams';
 import { playPageFlipSound } from '@/services/audioService';
@@ -27,7 +28,9 @@ const TIMER_OPTIONS: Array<{ label: string; value: number | null }> = [
 ];
 
 export default function GameConfig({ onBack }: { onBack?: () => void }) {
-  const { goToScreen, startGame } = useGame();
+  const { goToScreen, startGame, gameState, loadFailed } = useGame();
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [replacing, setReplacing] = useState(false);
 
   const [teamCount, setTeamCount] = useState<2 | 3 | 4>(2);
   const [teams, setTeams] = useState<Team[]>([
@@ -130,7 +133,7 @@ export default function GameConfig({ onBack }: { onBack?: () => void }) {
     else goToScreen('menu');
   };
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (loadingQuestions || questionsError || turning || pendingStart.current) return;
     const trimmedTeams = teams.map((t) => ({ ...t, name: t.name.trim() }));
     if (trimmedTeams.some((t) => !t.name)) {
@@ -144,6 +147,22 @@ export default function GameConfig({ onBack }: { onBack?: () => void }) {
     }
 
     setErrorMsg(null);
+    if (gameState || loadFailed) {
+      if (!confirmReplace) {
+        setConfirmReplace(true);
+        return;
+      }
+      setReplacing(true);
+      try {
+        await window.showDoCristao.game.write(null);
+      } catch {
+        setErrorMsg('Não foi possível remover a partida anterior. Verifique a pasta de dados e tente novamente.');
+        return;
+      } finally {
+        setReplacing(false);
+        setConfirmReplace(false);
+      }
+    }
     playPageFlipSound();
     pendingStart.current = { config: { teams: trimmedTeams, timerSeconds, allowSteal }, questions };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) {
@@ -405,7 +424,8 @@ export default function GameConfig({ onBack }: { onBack?: () => void }) {
   );
 
   return (
-    <fieldset className="contents" disabled={turning} data-game-start-turn={turning ? 'true' : undefined}>
+    <>
+    <fieldset className="contents" disabled={turning || confirmReplace} data-game-start-turn={turning ? 'true' : undefined}>
       <OpenBookLayout
         title="Configuração da gincana"
         onBack={handleBackToMenu}
@@ -430,5 +450,17 @@ export default function GameConfig({ onBack }: { onBack?: () => void }) {
         {turning ? <QuestionBoard side="right" questions={questions} /> : parametersPage}
       </OpenBookLayout>
     </fieldset>
+    {confirmReplace && (
+      <ConfirmDialog
+        title="Começar nova gincana?"
+        message={loadFailed
+          ? 'Não foi possível ler a partida anterior. Iniciar uma nova gincana apagará o arquivo salvo.'
+          : 'A partida salva será apagada. A nova gincana será salva ao concluir a primeira pergunta.'}
+        busy={replacing}
+        onCancel={() => setConfirmReplace(false)}
+        actions={[{ label: 'Apagar e iniciar', variant: 'danger', onClick: handleStart }]}
+      />
+    )}
+    </>
   );
 }

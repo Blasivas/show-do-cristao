@@ -14,6 +14,8 @@
     "start": "electron .",
     "test": "vitest run",
     "test:electron": "node scripts/test-electron.mjs",
+    "test:animations": "node scripts/review-electron.mjs --check",
+    "review": "node scripts/review-electron.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc",
     "preview": "vite preview"

@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('node:fs', () => ({ mkdirSync: state.mkdir }));
 vi.mock('./questionsIpc', () => ({ registerQuestionsIpc: state.register }));
+vi.mock('./gameIpc', () => ({ registerGameIpc: () => async () => {} }));
 vi.mock('electron', () => {
   const BrowserWindow = Object.assign(vi.fn(function () {
     const win = {

@@ -3,13 +3,16 @@ import { Flame, Play, BookOpen, LogOut } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useBibleTilt } from '@/components/useBibleTilt';
+import { useGame } from '@/contexts/GameContext';
+import type { BookMotion } from '@/components/useBookTransition';
 
 interface MainMenuProps {
   busy: boolean;
-  onOpen: (target: 'config' | 'questions', startTransform: string) => void;
+  onOpen: (target: BookMotion['target'], startTransform: string) => void;
 }
 
 export default function MainMenu({ busy, onOpen }: MainMenuProps) {
+  const { gameState, loadFailed } = useGame();
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const isAnimatingRef = useRef(busy);
   const isBusy = busy;
@@ -17,7 +20,7 @@ export default function MainMenu({ busy, onOpen }: MainMenuProps) {
 
   useLayoutEffect(() => { isAnimatingRef.current = busy; }, [busy]);
 
-  const handleOpenBook = (targetScreen: 'config' | 'questions') => {
+  const handleOpenBook = (targetScreen: BookMotion['target']) => {
     if (busy || isAnimatingRef.current) return;
     const element = document.querySelector('#bible-tilt');
     const startTransform = element ? getComputedStyle(element).transform : 'rotateX(4deg) rotateY(-10deg)';
@@ -138,9 +141,11 @@ export default function MainMenu({ busy, onOpen }: MainMenuProps) {
 
                     <div className="h-px w-28 sm:w-36 mx-auto bg-gradient-to-r from-transparent via-[#d4af37]/70 to-transparent my-2.5 sm:my-3.5" />
 
-                    <p className="text-xs sm:text-sm text-amber-100/90 font-serif italic max-w-xs sm:max-w-sm mx-auto leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-                      A Grande Gincana do Conhecimento Bíblico de Auditório
-                    </p>
+                    {!gameState && (
+                      <p role={loadFailed ? 'alert' : undefined} className="text-xs sm:text-sm text-amber-100/90 font-serif italic max-w-xs sm:max-w-sm mx-auto leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+                        {loadFailed ? 'Não foi possível ler a partida salva.' : 'A Grande Gincana do Conhecimento Bíblico de Auditório'}
+                      </p>
+                    )}
                   </div>
 
                   {/* Botões de Ação na Capa do Livro */}
@@ -148,14 +153,20 @@ export default function MainMenu({ busy, onOpen }: MainMenuProps) {
                     {/* 1. Iniciar Gincana */}
                     <button
                       type="button"
-                      data-menu-target="config"
+                      data-menu-target={gameState ? 'board' : 'config'}
                       disabled={isBusy}
-                      onClick={() => handleOpenBook('config')}
+                      onClick={() => handleOpenBook(gameState ? 'board' : 'config')}
                       className="bible-primary-action w-full flex items-center justify-center gap-2.5 text-[#1c120c] font-serif font-black py-3 sm:py-3.5 px-5 rounded-xl transition-all hover:brightness-110 active:scale-98 text-sm sm:text-base cursor-pointer tracking-wide disabled:opacity-90 disabled:pointer-events-none"
                     >
                       <Play className="w-4 h-4 fill-current text-[#1c120c]" />
-                      <span>INICIAR GINCANA</span>
+                      <span>{gameState ? 'CONTINUAR GINCANA' : 'INICIAR GINCANA'}</span>
                     </button>
+                    {gameState && (
+                      <button type="button" data-menu-target="config" disabled={isBusy} onClick={() => handleOpenBook('config')}
+                        className="flex w-full items-center justify-center rounded-xl border border-[#d4af37]/70 bg-[#3d2212] px-4 py-2.5 text-sm font-bold text-[#fef3c7] shadow-md hover:bg-[#4d2c18]">
+                        Nova Gincana
+                      </button>
+                    )}
 
                     {/* 2. Configurar Perguntas */}
                     <button

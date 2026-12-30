@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron';
 
 // Canal seguro entre o Electron e o React: expõe apenas funções específicas, nunca o ipcRenderer inteiro
 contextBridge.exposeInMainWorld('showDoCristao', {
+  game: {
+    read: (): Promise<string | null> => ipcRenderer.invoke('game:read'),
+    write: (content: string | null): Promise<void> => ipcRenderer.invoke('game:write', content),
+  },
   questions: {
     readOrCreate: (defaultContent: string): Promise<{ content: string; createdDefaults: boolean }> =>
       ipcRenderer.invoke('questions:read-or-create', defaultContent),

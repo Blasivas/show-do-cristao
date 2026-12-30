@@ -14,6 +14,10 @@ interface QuestionsFileApi {
 }
 
 interface ShowDoCristaoApi {
+  game: {
+    read(): Promise<string | null>;
+    write(content: string | null): Promise<void>;
+  };
   questions: QuestionsFileApi;
 }
 

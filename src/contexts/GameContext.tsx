@@ -1,4 +1,5 @@
-import { createContext, useContext, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { restoreGame, serializeGame } from '@/game/savedGame';
 import type { AnswerResult, GameConfig, GameState, Question, Team, TeamScore } from '@/types/game';
 import {
   createGame,
@@ -28,7 +29,10 @@ interface GameContextType {
   resolveCurrentQuestion: (questionId: string, result: AnswerResult, stealResult?: AnswerResult) => void;
   undo: () => void;
   endGame: () => void;
-  resetGame: () => void;
+  resetGame: () => Promise<void>;
+  loadFailed: boolean;
+  saveFailed: boolean;
+  retrySave: () => void;
   currentTeam: Team | null;
   nextTeam: Team | null;
   availableQuestions: Question[];
@@ -42,8 +46,7 @@ type Action =
   | { type: 'SET_SCREEN'; screen: Screen }
   | { type: 'START_GAME'; config: GameConfig; questions: Question[] }
   | { type: 'OPEN_QUESTION'; number: number }
-  | { type: 'RESOLVE_QUESTION'; questionId: string; result: AnswerResult; stealResult?: AnswerResult }
-  | { type: 'UNDO' }
+  | { type: 'SET_GAME'; gameState: GameState }
   | { type: 'END_GAME' }
   | { type: 'RESET_GAME' };
 
@@ -87,26 +90,8 @@ function gameReducer(state: State, action: Action): State {
       return { ...state, screen: 'question-view', previousScreen: state.screen, activeQuestionNumber: action.number };
     }
 
-    case 'RESOLVE_QUESTION': {
-      const { gameState, activeQuestionNumber } = state;
-      if (state.screen !== 'question-view' || !gameState || activeQuestionNumber === null) return state;
-      const question = gameState.questions[activeQuestionNumber - 1];
-      if (question?.id !== action.questionId) return state;
-      return {
-        screen: 'board',
-        previousScreen: state.screen,
-        gameState: resolveQuestion(gameState, question.id, action.result, action.stealResult),
-        activeQuestionNumber: null,
-      };
-    }
-
-    case 'UNDO': {
-      if (!state.gameState) return state;
-      return {
-        ...state,
-        gameState: undoLastPlay(state.gameState),
-      };
-    }
+    case 'SET_GAME':
+      return { ...state, gameState: action.gameState };
 
     case 'END_GAME': {
       if (!state.gameState) return state;
@@ -135,16 +120,66 @@ const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(gameReducer, initialState);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const lastWrite = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const content = await window.showDoCristao.game.read();
+        if (active && content !== null) dispatch({ type: 'SET_GAME', gameState: restoreGame(content) });
+      } catch {
+        if (active) setLoadFailed(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  async function save(gameState: GameState) {
+    const request = ++lastWrite.current;
+    try {
+      await window.showDoCristao.game.write(serializeGame(gameState));
+      if (request === lastWrite.current) setSaveFailed(false);
+    } catch {
+      if (request === lastWrite.current) setSaveFailed(true);
+    }
+  }
+
+  function record(gameState: GameState) {
+    dispatch({ type: 'SET_GAME', gameState });
+    void save(gameState);
+  }
 
   const goToScreen = (screen: Screen) => dispatch({ type: 'SET_SCREEN', screen });
-  const startGame = (config: GameConfig, questions: Question[]) =>
+  const startGame = (config: GameConfig, questions: Question[]) => {
+    setLoadFailed(false);
     dispatch({ type: 'START_GAME', config, questions });
+  };
   const openQuestion = (number: number) => dispatch({ type: 'OPEN_QUESTION', number });
-  const resolveCurrentQuestion = (questionId: string, result: AnswerResult, stealResult?: AnswerResult) =>
-    dispatch({ type: 'RESOLVE_QUESTION', questionId, result, stealResult });
-  const undo = () => dispatch({ type: 'UNDO' });
+  const resolveCurrentQuestion = (questionId: string, result: AnswerResult, stealResult?: AnswerResult) => {
+    const { gameState, activeQuestionNumber } = state;
+    if (state.screen !== 'question-view' || !gameState || !activeQuestionNumber) return;
+    if (gameState.questions[activeQuestionNumber - 1]?.id !== questionId || getAnsweredIds(gameState).has(questionId)) return;
+    record(resolveQuestion(gameState, questionId, result, stealResult));
+  };
+  const undo = () => {
+    if (state.screen === 'board' && state.gameState?.history.length) record(undoLastPlay(state.gameState));
+  };
   const endGame = () => dispatch({ type: 'END_GAME' });
-  const resetGame = () => dispatch({ type: 'RESET_GAME' });
+  const resetGame = async () => {
+    await window.showDoCristao.game.write(null);
+    lastWrite.current++;
+    setSaveFailed(false);
+    dispatch({ type: 'RESET_GAME' });
+  };
+
+  if (loading) return null;
 
   const currentTeam = state.gameState ? getCurrentTeam(state.gameState) : null;
   const nextTeam = state.gameState ? getNextTeam(state.gameState) : null;
@@ -171,6 +206,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         undo,
         endGame,
         resetGame,
+        loadFailed,
+        saveFailed,
+        retrySave: () => { if (state.gameState) void save(state.gameState); },
         currentTeam,
         nextTeam,
         availableQuestions,

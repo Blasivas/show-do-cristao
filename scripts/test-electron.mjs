@@ -1805,6 +1805,127 @@ try {
     }
   });
 
+  await test('Placar reservado, gravação por pergunta, retomada e desfazer inclusive com roubo', async () => {
+    const saved = () => ui.run(async () => JSON.parse(await window.showDoCristao.game.read()));
+    const open = async number => {
+      await click(`[data-question-number="${number}"]`);
+      await waitUi(() => Boolean(document.querySelector('#active-question-title')) && !document.querySelector('[data-question-opening]'), 'pergunta ativa');
+    };
+    const answer = async letter => {
+      await click(`ol[aria-label="Alternativas"] li:nth-child(${'ABCD'.indexOf(letter) + 1}) button`);
+      await button('Confirmar resposta');
+    };
+    const checkScores = async (expected, capture) => {
+      assert.doesNotMatch(await text(), /\d+ pts/);
+      await button('Ver placar');
+      assert.doesNotMatch(await text(), /\d+ pts/);
+      await button('Mostrar placar');
+      assert.deepEqual(await ui.run(() => [...document.querySelectorAll('[role="dialog"] dd')].map(el => parseInt(el.textContent))), expected);
+      if (capture) await screenshot(capture, '8');
+      await button('Ocultar placar');
+      assert.doesNotMatch(await text(), /\d+ pts/);
+    };
+    const resume = async () => {
+      await reloadMenu();
+      await button('CONTINUAR GINCANA');
+      await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'partida retomada');
+    };
+    await setReducedMotion(true);
+    await button('INICIAR GINCANA');
+    await configReady();
+    await fill('[data-team-id="equipe-1"] input', 'Equipe Alfa');
+    await click('[data-book-primary]');
+    await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'mural');
+    assert.equal(await ui.run(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Desfazer').disabled), true);
+    const questions = await bank();
+    const wrong = number => questions[number - 1].correta === 'A' ? 'B' : 'A';
+    await open(1);
+    await answer(questions[0].correta);
+    assert.equal((await saved()).history.length, 1, 'Salva antes de voltar ao mural.');
+    await button('Voltar ao mural');
+    await open(2);
+    await answer(wrong(2));
+    await button('Revelar resposta');
+    assert.equal((await saved()).history.length, 2, 'Mesmo sem pontos o erro fica salvo.');
+    await button('Voltar ao mural');
+    await open(3);
+    await answer(wrong(3));
+    await button('Dar chance de roubo');
+    assert.equal((await saved()).history.length, 2);
+    await answer(questions[2].correta);
+    assert.equal((await saved()).history.length, 3);
+    await resume();
+    assert.match(await text(), /Vez de escolher\s+Chama Dourada/);
+    assert.equal(await ui.run(() => document.querySelectorAll('[data-question-number]:disabled').length), 3);
+    for (const dark of [false, true]) {
+      await setMenuTheme(dark);
+      await checkScores([10, 5], dark ? 'placar-escuro' : 'placar-claro');
+    }
+    await button('Desfazer');
+    await button('Cancelar');
+    assert.equal((await saved()).history.length, 3);
+    await button('Desfazer');
+    await button('Sim, desfazer');
+    await resume();
+    assert.match(await text(), /Vez de escolher\s+Equipe Alfa/);
+    assert.equal(await ui.run(() => document.querySelector('[data-question-number="3"]').disabled), false);
+    await checkScores([10, 0]);
+    await open(3);
+    await answer(wrong(3));
+    await button('Dar chance de roubo');
+    await reloadMenu();
+    await screenshot('continuar', '8');
+    await button('Nova Gincana');
+    await configReady();
+    await click('[data-book-primary]');
+    await button('Cancelar');
+    assert.equal((await saved()).history.length, 2);
+    await resume();
+    await button('Encerrar Gincana');
+    await button('Sim, Encerrar');
+    await menuReady();
+    assert.equal(await saved(), null);
+    await setReducedMotion(false);
+  });
+
+  await test('Partida ilegível exige confirmação e falha de gravação permite tentar novamente', async () => {
+    await setReducedMotion(true);
+    const file = path.join(profile, 'partida.json');
+    await fs.writeFile(file, '{ilegível');
+    await reloadMenu();
+    await waitUi(() => document.body.innerText.includes('Não foi possível ler a partida salva'), 'aviso de partida inválida');
+    await button('INICIAR GINCANA');
+    await configReady();
+    await click('[data-book-primary]');
+    assert.equal(await fs.readFile(file, 'utf8'), '{ilegível');
+    await button('Apagar e iniciar');
+    await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'nova partida');
+    await click('[data-question-number="1"]');
+    const correct = 'ABCD'.indexOf((await bank())[0].correta);
+    await click(`ol[aria-label="Alternativas"] li:nth-child(${correct + 1}) button`);
+    assert.equal(await ui.run(() => window.showDoCristao.game.read()), null);
+    await main.run(file => {
+      const state = globalThis.__sdc51;
+      const original = state.fs.rename;
+      state.originalRename = original;
+      state.fs.rename = async (...args) => {
+        if (args[1] !== file) return original(...args);
+        state.fs.rename = original;
+        throw new Error('Falha simulada ao gravar a partida.');
+      };
+    }, file);
+    await button('Confirmar resposta');
+    await waitUi(() => document.body.innerText.includes('A partida não foi salva'), 'aviso de falha');
+    await button('Tentar novamente');
+    await waitUi(() => !document.body.innerText.includes('A partida não foi salva'), 'nova tentativa');
+    assert.equal(JSON.parse(await fs.readFile(file, 'utf8')).history.length, 1);
+    await button('Voltar ao mural');
+    await button('Encerrar Gincana');
+    await button('Sim, Encerrar');
+    await menuReady();
+    await setReducedMotion(false);
+  });
+
   await test('Banco inválido bloqueia a partida e oferece acesso ao cadastro', async () => {
     await fs.writeFile(bankFile(), '{arquivo inválido');
     await reloadMenu(); await button('INICIAR GINCANA');

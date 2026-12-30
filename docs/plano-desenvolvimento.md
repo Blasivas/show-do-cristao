@@ -30,7 +30,7 @@ Cada etapa também traz uma seção **"Pontos a validar"**: são dúvidas e suge
 - [x] **Etapa 5.6:** Abertura Contínua & Encaixe do Livro *(Concluído e validado pelo usuário em 20/11/2026)*
 - [x] **Etapa 6:** Mural de Perguntas (Índice Interativo) *(Concluído e validado em 27/11/2026)*
 - [x] **Etapa 7:** Tela de Pergunta Ativa, Cronômetro & Controles do Apresentador *(Concluído e validado em 27/11/2026)*
-- [ ] **Etapa 8:** Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático
+- [x] **Etapa 8:** Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático *(Concluído e validado em 30/12/2026)*
 - [ ] **Etapa 9:** Tela de Encerramento & Grande Pódio (Revelação e Confetes)
 - [ ] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção
 - [ ] **Etapa 11:** Qualidade: Lint, Testes Automatizados & Testes Integrados de Ponta a Ponta
@@ -101,6 +101,10 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 | D54 | 2026-11-27 | **Ampulheta indicativa com segundos restantes.** A contagem é automática, começa ao fim da abertura da folha, para na confirmação e volta ao tempo completo no roubo. |
 | D55 | 2026-11-27 | **Verificação automática da resposta.** O aplicativo compara a letra confirmada com o gabarito. O erro aparece em vermelho com um X. O gabarito aparece em verde ao fim da pergunta, com no máximo um roubo. |
 | D56 | 2026-11-27 | **Três alternativas disponíveis no roubo.** A letra que a primeira equipe errou fica esmaecida, riscada e bloqueada. As demais mantêm a letra e a ordem. |
+| D57 | 2026-12-30 | **Consulta opcional do placar.** O botão discreto no canto do mural pede confirmação antes de mostrar os pontos na tela compartilhada. O histórico permanece interno. |
+| D58 | 2026-12-30 | **Desfazer no cabeçalho do mural.** Após confirmação, a última pergunta volta a ficar disponível e a vez e os pontos são restaurados, inclusive em caso de roubo. |
+| D59 | 2026-12-30 | **Continuar Gincana na capa.** A partida volta ao mural com as equipes e perguntas originais. Começar outra partida exige confirmação para descartar a anterior. |
+| D60 | 2026-12-30 | **Salvar por pergunta concluída.** O aplicativo grava o resultado final, mesmo sem pontos, e atualiza o arquivo ao desfazer. A seleção de letras, o relógio e o roubo em aberto não geram gravações. |
 
 ---
 
@@ -542,7 +546,7 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 - [x] Usar uma ampulheta com areia descendente e segundos restantes (D54). O aviso dos últimos cinco segundos respeita a redução de movimento. Ao chegar a zero, a tela sinaliza **Tempo esgotado** e aguarda o apresentador (D2).
 - [x] Permitir marcar a letra e trocar a seleção até clicar em **Confirmar resposta**. O aplicativo confere a letra e mostra o resultado. Na opção **Sem limite**, a ampulheta fica oculta.
 - [x] Marcar a alternativa errada com um X vermelho. Após o erro inicial, oferecer um único roubo quando habilitado, ou revelar a resposta se o apresentador encerrar a pergunta. O roubo indica a próxima equipe, reinicia o tempo e desativa a letra que a primeira equipe errou, deixando três opções disponíveis (D56). O gabarito fica destacado em verde após a decisão final (D55).
-- [x] Registrar o resultado ao voltar para o mural. Uma tentativa confirmada basta para marcar a pergunta como **Respondida**, inclusive ao sair durante a oferta ou a tentativa de roubo. Se o apresentador voltar antes da primeira confirmação, a pergunta continua disponível (D52).
+- [x] Marcar a pergunta como **Respondida** ao voltar ao mural após uma tentativa confirmada, inclusive ao sair durante a oferta ou a tentativa de roubo. Se o apresentador voltar antes da primeira confirmação, a pergunta continua disponível (D52). A Etapa 8 antecipa a gravação para o momento em que o resultado é definido (D60).
 
 **Verificação técnica em 27/11/2026**
 
@@ -554,21 +558,32 @@ O usuário aprovou a Etapa 7 em 27/11/2026 após os ajustes do roubo e do mural,
 
 ---
 
-### 🔹 Etapa 8: Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático
+### 🟩 Etapa 8: Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático `[CONCLUÍDO E VALIDADO]`
 **Objetivo:** Ligar o motor de regras (Etapa 3) à interface, mantendo a pontuação oculta e o jogo protegido contra erros e travamentos.
 - [x] Ligar ao motor de jogo o resultado da resposta confirmada (antecipado na Etapa 7).
   - O acerto na primeira tentativa soma 100% dos pontos para a equipe da vez.
   - Um erro vale zero pontos. Após o erro inicial, a próxima equipe na ordem pode tentar o roubo quando a configuração permite.
   - O acerto no roubo credita **50% dos pontos** à equipe que o fez.
-- [ ] Garantir que **nenhum número de placar é exibido no telão** nesta fase.
+- [x] Ocultar os pontos por padrão. **Ver placar** pede confirmação antes de mostrar os totais por equipe na TV. O painel fecha com **Ocultar placar**, Esc ou clique fora (D57).
 - [x] Atualizar a lista de perguntas respondidas e alternar a equipe da vez ao retornar ao mural (antecipado na Etapa 7).
-- [ ] **Desfazer a última ação** do apresentador (um clique errado na pontuação secreta não pode ser irreversível).
-- [ ] **Salvamento automático** da partida em andamento, com opção de "Retomar partida" ao reabrir o app após fechamento inesperado.
-- **Validação:** Simular rodada completa de acerto, erro e roubo validando se os pontos internos bateram; desfazer uma ação; fechar o app no meio da partida e retomá-la.
+- [x] **Desfazer** a última jogada completa mediante confirmação. O comando fica inativo enquanto não houver jogadas (D58).
+- [x] Exibir **Continuar Gincana** na capa quando houver uma partida válida. Ao encerrar voluntariamente ou substituir a partida, pedir confirmação e apagar o arquivo anterior (D59).
+- [x] Salvar o resultado assim que a pergunta terminar, antes de sair da folha. Se houver possibilidade de roubo, aguardar a tentativa, a revelação do gabarito ou a volta ao mural. Interromper no meio de uma pergunta preserva o último resultado concluído (D60).
+- [x] Guardar configuração, cópia das perguntas na ordem do mural e resultados em `%APPDATA%\show-do-cristao\partida.json`. A gravação usa uma fila e substituição atômica. A retomada valida os dados e reaplica as regras do motor para calcular pontos e rodízio. Uma falha de gravação permite tentar novamente.
 
-**Pontos a validar:**
-- Painel secreto para o apresentador conferir o placar (ex.: atalho de teclado que mostra o placar só enquanto pressionado)?
-- Histórico de jogadas visível ao apresentador (pergunta, equipe, resultado)?
+**Verificação técnica em 30/12/2026**
+
+- Passaram 86 testes unitários, a verificação de tipos, o build e os 36 cenários do Electron com perfil temporário.
+- A consulta foi conferida nos dois temas. Depois de um acerto, um erro sem pontos e um roubo, o placar passou de 10 a 5 para 10 a 0 ao desfazer. Também foram testados o cancelamento da substituição, a partida ilegível e a nova tentativa após falha de gravação.
+- Em uma verificação adicional, o aplicativo foi fechado na folha de resultado e aberto de novo com o mesmo perfil. A capa abriu o mural com a pergunta 1 bloqueada, 19 perguntas disponíveis e 5 pontos para a Chama Dourada pelo roubo.
+
+**Proteção das animações na revisão da Etapa 8**
+
+Na primeira entrega para revisão, a janela aberta depois dos testes herdou a redução de movimento do Windows e pulou a abertura da Bíblia e a virada de página. O comando `npm run review` agora verifica as animações na própria janela que fica aberta. O comando `npm run test:animations` executa a mesma verificação e fecha a janela. Ambos usam dados temporários e preservam as preferências do sistema. A verificação inclui a abertura ao continuar uma partida salva e está registrada no `AGENTS.md`.
+
+**Validação do usuário**
+
+O usuário aprovou a Etapa 8 em 30/12/2026 após a revisão das animações e autorizou o commit e o push.
 
 ---
 

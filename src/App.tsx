@@ -7,7 +7,7 @@ import GameBoard from '@/pages/GameBoard';
 import { useBookTransition, type BookMotion } from '@/components/useBookTransition';
 import { playBookOpenSound, playBookCloseSound } from '@/services/audioService';
 
-type BookScreen = 'questions' | 'config';
+type BookScreen = BookMotion['target'];
 
 function GameApp() {
   const { screen, goToScreen } = useGame();
@@ -66,7 +66,7 @@ function GameApp() {
     <div data-book-navigation="true" data-book-transition={motion?.direction} aria-busy={Boolean(motion)} className="relative h-full w-full overflow-hidden">
       {destination && (
         <div key={destination} data-book-destination={destination} {...inactiveProps} aria-hidden={motion ? true : undefined} className="absolute inset-0 h-full w-full">
-          {destination === 'questions' ? <QuestionManager onBack={closeBook} /> : <GameConfig onBack={closeBook} />}
+          {destination === 'board' ? <GameBoard /> : destination === 'questions' ? <QuestionManager onBack={closeBook} /> : <GameConfig onBack={closeBook} />}
         </div>
       )}
       {(menuScreen || motion) && (

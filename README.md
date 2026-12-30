@@ -9,14 +9,14 @@ Aplicativo desktop de quiz bíblico interativo desenvolvido para a **Igreja Pres
 O **Show do Cristão** é um aplicativo instalável para Windows que permite ao apresentador de uma gincana conduzir um quiz bíblico com:
 
 - **Mural de perguntas** estilo game show, onde as equipes escolhem o número da pergunta.
-- **Cronômetro regressivo por pergunta** (ex.: 10 segundos), apenas indicativo — o apresentador decide o resultado.
-- **Pontuação secreta** acumulada em segundo plano, revelada apenas ao final para gerar suspense.
+- **Ampulheta indicativa** por pergunta. O aplicativo verifica a letra confirmada pelo apresentador.
+- **Placar oculto** com consulta opcional no mural, histórico interno e opção de desfazer a última jogada.
+- **Salvamento automático** a cada pergunta concluída e retomada pela capa da Bíblia.
 - **Regra de roubo**: se uma equipe errar, outra equipe pode tentar e ganhar **50% dos pontos**.
 - **Cadastro de perguntas** dentro do app (criar, editar, excluir, importar e exportar), salvas em um arquivo JSON simples e editável.
-- **Tela de pódio** com revelação dramática do placar e confetes para a equipe campeã.
 - **Funcionamento 100% offline**, pensado para locais sem internet (uso em notebook espelhado na TV).
 
-O projeto está em desenvolvimento. O cadastro, o menu, a configuração, o mural e a tela da pergunta estão implementados. A Etapa 8 prevê a opção de desfazer uma jogada e o salvamento automático. O instalador está previsto na Etapa 12.
+O projeto está em desenvolvimento. A Etapa 8 foi concluída e validada em 30/12/2026. A tela de pódio está prevista na Etapa 9 e o instalador na Etapa 12.
 
 ---
 
@@ -64,6 +64,8 @@ show-do-cristao/
 ├── electron/                    # Processo principal do Electron (janela nativa)
 │   ├── main.ts                  # Janela, ciclo de vida, tela cheia e segurança
 │   ├── preload.ts               # Ponte segura entre o Electron e o React
+│   ├── gameIpc.ts              # Fila de leitura, gravação e exclusão da partida
+│   ├── writeAtomic.ts          # Substituição segura de arquivos
 │   └── questionsIpc.ts          # Leitura/gravação do arquivo de perguntas, importar/exportar
 ├── scripts/
 │   └── test-electron.mjs         # Regressão no Electron de produção com dados temporários
@@ -73,7 +75,7 @@ show-do-cristao/
 │   │   └── images/              # Logos e imagens
 │   ├── components/              # Componentes reutilizáveis
 │   ├── data/                    # Perguntas padrão (perguntas.json), copiadas na primeira abertura
-│   ├── game/                    # Motor de regras e leitura das perguntas (funções puras + testes)
+│   ├── game/                    # Regras, perguntas e restauração da partida (funções puras + testes)
 │   ├── pages/                   # Telas do aplicativo
 │   ├── services/                # Serviços (áudio, armazenamento local)
 │   ├── types/                   # Interfaces TypeScript
@@ -115,6 +117,8 @@ npm run dev
 | `npm start` | Abre o build de produção na janela do Electron (rodar `npm run build` antes) |
 | `npm test` | Executa os testes unitários (Vitest) |
 | `npm run test:electron` | Verifica os fluxos no Electron de produção com dados temporários; executar `npm run build` antes |
+| `npm run test:animations` | Após o build, verifica as animações da Bíblia em uma janela temporária e a fecha ao terminar |
+| `npm run review` | Após o build, executa a mesma verificação e mantém a janela aberta para conferir as animações |
 | `npm run test:watch` | Executa os testes em modo contínuo, rodando de novo a cada alteração |
 | `npm run typecheck` | Verifica a tipagem do TypeScript sem gerar build |
 
@@ -127,7 +131,11 @@ npm run test:electron
 
 O teste abre o app com uma pasta de dados temporária e remove esse perfil ao terminar. A Bíblia do menu, o layout compartilhado entre cadastro e configuração, o mural e a pergunta ativa são conferidos em 1280×720 e 1920×1080. As falhas de leitura e gravação e as escolhas de arquivos são simuladas apenas no processo criado pelo teste. As perguntas reais do usuário são preservadas. Capturas dos fluxos ficam em `scratch/`, pasta ignorada pelo Git.
 
-A preferência por redução de movimento é emulada nos testes para conferir tanto o acompanhamento do mouse quanto a navegação com movimento reduzido. Essa emulação afeta somente a janela de teste, sem alterar as configurações do Windows. Ao abrir o app normalmente, o menu respeita a preferência do sistema: a perspectiva estática permanece visível, mas a inclinação pelo mouse fica desativada quando a redução de movimento está ativa.
+### Como conferir as animações da Bíblia
+
+Execute `npm run build` e depois `npm run review`. Aguarde a verificação automática terminar e a capa reaparecer antes de interagir. A janela percorre o cadastro, a configuração, o mural, a pergunta e a retomada de uma partida de teste. O teste mede posições intermediárias da capa e das folhas durante o giro e verifica a abertura da pergunta.
+
+O modo de revisão mantém as animações ativas apenas nessa janela e usa dados temporários. Em uma abertura normal, o aplicativo respeita a preferência de acessibilidade do Windows. Com a redução de movimento ativa, a Bíblia fica estática e as páginas mudam diretamente. A suíte `npm run test:electron` cobre os dois modos.
 
 ### Atalhos da janela
 
@@ -186,10 +194,18 @@ Essas proteções foram implementadas na **Etapa 5.1**, antes do avanço para o 
    - ❌ **Erro + Roubo ativo:** A **próxima equipe na ordem** recebe o tempo completo e três alternativas disponíveis. A letra que a primeira equipe errou fica apagada e bloqueada. Um acerto no roubo vale **50% dos pontos**. A próxima pergunta continua na ordem original de equipes.
    - ❌ **Erro sem Roubo:** Ninguém pontua.
 6. Um erro aparece em vermelho com um X. A resposta correta é destacada em verde no fim da pergunta, inclusive após o único roubo permitido. Ao voltar ao mural após uma resposta confirmada, a pergunta fica esmaecida, marcada como **Respondida** e indisponível.
-7. A pontuação é **mantida em segredo** até o encerramento da gincana.
-8. Ao final, o placar é revelado dramaticamente com animação de confetes para a equipe vencedora.
+7. O placar fica oculto. Para consultá-lo, clique em **Ver placar** no canto superior direito do mural e confirme em **Mostrar placar**. Quem estiver vendo a TV também verá os pontos. Use **Ocultar placar** ou Esc para fechar. O histórico fica apenas no aplicativo.
+8. Para corrigir um engano, use **Desfazer** no cabeçalho do mural e confirme. A última pergunta inteira volta a ficar disponível. Os pontos, inclusive de roubo, e a vez de escolher voltam ao estado anterior.
 
-Ao voltar ao mural, o resultado fica registrado no histórico da partida em andamento. A equipe da vez e a quantidade de perguntas disponíveis são atualizadas. [Plano de desenvolvimento](./docs/plano-desenvolvimento.md)
+### Como interromper e continuar uma partida
+
+Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **Continuar Gincana** na capa. O mural recupera os nomes, a ordem das equipes, as regras, as perguntas originais e os resultados, mesmo que o cadastro tenha mudado.
+
+- A gravação ocorre ao concluir cada pergunta, inclusive quando ninguém pontua, e ao desfazer. O arquivo fica em `%APPDATA%\show-do-cristao\partida.json`, separado do cadastro.
+- Um erro com roubo disponível só fecha a pergunta ao confirmar a tentativa de roubo, revelar a resposta ou voltar ao mural. Se o app fechar antes disso, a pergunta ficará disponível desde o início. Antes da primeira pergunta concluída ainda não existe partida salva.
+- **Encerrar Gincana** apaga a partida após confirmação. **Nova Gincana** permite configurar outra partida e pede confirmação antes de apagar a anterior. Se a gravação falhar, use **Tentar novamente** antes de fechar a janela.
+
+[Plano de desenvolvimento](./docs/plano-desenvolvimento.md)
 
 ---
 
@@ -222,7 +238,8 @@ Ao voltar ao mural, o resultado fica registrado no histórico da partida em anda
 - ✅ **Etapa 5.6 — concluída e validada pelo usuário em 20/11/2026:** Abertura contínua da Bíblia e encaixe gradual nas telas de Perguntas e Configuração, com fechamento inverso coerente e alinhamento do papel e do fitilho. Em 20/11/2026: 72 testes em 6 arquivos, tipagem, build e 27 cenários no Electron aprovados; 32 capturas finais conferidas nos dois destinos e temas, em 1280×720 e 1920×1080, incluindo início, meio, encaixe e fechamento. Sem novas dependências. O usuário autorizou o commit consolidado das alterações acumuladas das Etapas 5.1 a 5.6, sem push.
 - ✅ **Etapa 6 — concluída e validada em 27/11/2026:** Índice bíblico com uma linha por pergunta, um título por dificuldade, equipe da vez e bloqueio das perguntas respondidas. A folha da configuração vira para abrir o mural, e o enunciado se abre a partir da linha escolhida.
 - ✅ **Etapa 7 — concluída e validada em 27/11/2026:** Tela da pergunta com ampulheta indicativa e verificação automática. O roubo tem três alternativas disponíveis, e as perguntas respondidas ficam bloqueadas no mural.
-- 🔜 **Próximas etapas:** Etapas 8 a 13.
+- ✅ **Etapa 8 — concluída e validada em 30/12/2026.** Consulta do placar com confirmação, desfazer a última jogada e retomada da gincana a partir da última pergunta concluída.
+- 🔜 A próxima etapa é o pódio e a revelação final do placar.
 
 > Veja o [plano de desenvolvimento](./docs/plano-desenvolvimento.md) para acompanhar o progresso detalhado de cada etapa.
 
@@ -245,7 +262,7 @@ Ao voltar ao mural, o resultado fica registrado no histórico da partida em anda
 | 5.6 — Abertura Contínua & Encaixe do Livro | ✅ Concluído e validado pelo usuário |
 | 6 — Mural de Perguntas | ✅ Concluído e validado |
 | 7 — Tela de Pergunta, Cronômetro & Controles do Apresentador | ✅ Concluído e validado |
-| 8 — Pontuação Secreta, Roubo, Desfazer & Salvamento Automático | ⏳ Pendente |
+| 8 — Pontuação Secreta, Roubo, Desfazer & Salvamento Automático | ✅ Concluído e validado |
 | 9 — Pódio & Revelação Final | ⏳ Pendente |
 | 10 — Efeitos Audiovisuais & Ajustes de Projeção | ⏳ Pendente |
 | 11 — Qualidade: Lint, Testes Automatizados & Integrados | ⏳ Pendente |
