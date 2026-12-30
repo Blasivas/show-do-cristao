@@ -1,3 +1,4 @@
+import { podiumFixture } from './podium-fixture.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
@@ -8,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 // A revisão e o teste usam a mesma janela do build, sem porta de depuração aberta.
 const checkOnly = process.argv.includes('--check');
 
+const previewPodium = !checkOnly && process.argv.includes('--podium');
+
 if (!process.versions.electron) {
   const { default: electron } = await import('electron');
   const script = fileURLToPath(import.meta.url);
@@ -17,7 +20,7 @@ if (!process.versions.electron) {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.VITE_DEV_SERVER_URL;
-  const child = spawn(electron, [script, `--user-data-dir=${profile}`, ...(checkOnly ? ['--check'] : [])],
+  const child = spawn(electron, [script, `--user-data-dir=${profile}`, ...process.argv.slice(2).filter(a => ['--check', '--podium'].includes(a))],
     { cwd: root, env, stdio: ['ignore', 'inherit', 'inherit', 'ipc'], windowsHide: true });
   let passed = false;
   child.on('message', message => { if (message === 'verified') passed = true; });
@@ -40,15 +43,20 @@ if (!process.versions.electron) {
           features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
         });
         // A sessão fica conectada até fechar a janela, inclusive após recarregar a capa.
-        const verify = resume => contents.executeJavaScript(`(${checkMotion.toString()})(${resume})`);
+        const verify = resume => contents.executeJavaScript(`(${checkMotion.toString()})(${resume}, ${previewPodium})`);
         await verify(false);
+        if (previewPodium) {
+          const questions = JSON.parse(await fs.readFile(new URL('../src/data/perguntas.json', import.meta.url), 'utf8'));
+          const demo = JSON.stringify(podiumFixture(questions));
+          await contents.executeJavaScript(`window.showDoCristao.game.write(${JSON.stringify(demo)})`);
+        }
         const loaded = once(contents, 'did-finish-load');
         contents.reload();
         await loaded;
         await verify(true);
         clearTimeout(timeout);
         process.send('verified');
-        console.log('✓ Animações conferidas na janela de revisão. Capa, folhas, início, pergunta e retomada passaram.');
+        console.log('✓ Animações conferidas na janela de revisão. Capa, folhas, início, pergunta, retomada e virada para o pódio passaram.');
         if (checkOnly) win.close();
         else win.focus();
       } catch (error) {
@@ -61,7 +69,7 @@ if (!process.versions.electron) {
 }
 
 // Executado dentro da janela. Mede o movimento real, sem pausar ou avançar o relógio.
-async function checkMotion(resume) {
+async function checkMotion(resume, previewPodium) {
   const find = selector => document.querySelector(selector);
   async function wait(label, condition) {
     const start = performance.now();
@@ -85,7 +93,10 @@ async function checkMotion(resume) {
     await wait(`o fim de ${selector}`, () => !find(selector));
   }
   await wait('a janela com movimento completo', () => !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await ready('[data-menu-target="config"]');
   await document.fonts.ready;
+  // O evento show pode anteceder o fim da maximização da janela no Windows.
+  await new Promise(resolve => setTimeout(resolve, 350));
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const button = label => [...document.querySelectorAll('button')].find(element => element.textContent.trim() === label);
   if (resume) {
@@ -93,7 +104,18 @@ async function checkMotion(resume) {
     await ready('[data-game-board] [data-book-primary]');
     button('Encerrar Gincana').click();
     await ready('[role="dialog"] button');
-    button('Sim, Encerrar').click();
+    await rotation('[role="dialog"] button:last-child:not([title])', '[data-page-turn="next"]', 'turnAngle');
+    await ready('[data-reveal]');
+    if (find('[data-place]') || find('[data-champions]')) throw new Error('O resultado foi revelado antes da hora.');
+    if (previewPodium) return;
+    for (let i = 0; i < 2 && find('[data-reveal]'); i++) {
+      find('[data-reveal]').click();
+      await wait('a revelação da posição', () => find('[data-champions]') || find('[data-place]'));
+      if (!find('[data-champions]')) await new Promise(resolve => setTimeout(resolve, 550));
+    }
+    await wait('a comemoração', () => find('[data-champions]') && document.getAnimations().some(a => a.animationName === 'cup-victory' && a.playState === 'running'));
+    await wait('o fim da comemoração da taça', () => !document.getAnimations().some(a => a.animationName === 'cup-victory' && a.playState === 'running'));
+    button('Voltar ao Menu').click();
     await ready('[data-menu-target="config"]');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) throw new Error('A janela perdeu as animações.');
     return;

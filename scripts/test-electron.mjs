@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { podiumFixture } from './podium-fixture.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -179,6 +180,13 @@ async function screenshot(name, stage = '5.1') {
   const target = path.join(directory, `etapa-${stage}-${name}.png`);
   await fs.writeFile(target, Buffer.from(data, 'base64'));
   console.log(`  Captura: ${path.relative(root, target)}`);
+}
+
+async function leavePodium() {
+  await waitUi(() => Boolean(document.querySelector('[data-podium] [data-reveal]')), 'pódio antes da revelação');
+  await click('[aria-label="Voltar ao menu inicial"]');
+  await button('Voltar ao Menu', '[role="dialog"]');
+  await menuReady();
 }
 
 async function menuReady() {
@@ -1756,7 +1764,7 @@ try {
     await assertBlocked();
     await button('Encerrar Gincana');
     await button('Sim, Encerrar', '[role="dialog"]');
-    await menuReady();
+    await leavePodium();
   });
 
   await test('Sem limite oculta a ampulheta; pergunta longa rola e revela o gabarito sem roubo', async () => {
@@ -1798,7 +1806,7 @@ try {
       assert.equal(await ui.run(() => document.querySelector('[data-question-number="1"]').disabled), true);
       await button('Encerrar Gincana');
       await button('Sim, Encerrar', '[role="dialog"]');
-      await menuReady();
+      await leavePodium();
     } finally {
       await fs.writeFile(bankFile(), original);
       await setReducedMotion(false);
@@ -1883,7 +1891,7 @@ try {
     await resume();
     await button('Encerrar Gincana');
     await button('Sim, Encerrar');
-    await menuReady();
+    await leavePodium();
     assert.equal(await saved(), null);
     await setReducedMotion(false);
   });
@@ -1922,6 +1930,108 @@ try {
     await button('Voltar ao mural');
     await button('Encerrar Gincana');
     await button('Sim, Encerrar');
+    await leavePodium();
+    await setReducedMotion(false);
+  });
+
+  const resumeForPodium = async fixture => {
+    await ui.run(data => window.showDoCristao.game.write(JSON.stringify(data)), fixture);
+    await reloadMenu();
+    await waitUi(() => Boolean(document.querySelector('[data-menu-target="board"]')), 'capa da partida de teste');
+    await button('CONTINUAR GINCANA');
+    await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'mural para encerrar');
+  };
+
+  await test('Pódio nos dois temas, virada, quatro posições manuais, estatísticas, festa e nova gincana', async () => {
+    await setReducedMotion(false);
+    for (const dark of [false, true]) {
+      const theme = dark ? 'noturno' : 'claro';
+      await ui.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+      await setMenuTheme(dark);
+      await resumeForPodium(podiumFixture(defaults));
+      await button('Encerrar Gincana');
+      assert.match(await text(), /14 perguntas disponíveis/);
+      await button('Continuar Partida');
+      await button('Encerrar Gincana');
+      await freezeTurnAt(0.48);
+      try {
+        await button('Sim, Encerrar');
+        await waitTurnPhase(0.48);
+        assert.equal(await ui.run(() => {
+          const turn = document.querySelector('[data-page-turn]');
+          return Number(turn.dataset.turnAngle) < -15 && turn.querySelector('[data-turn-back]').textContent.includes('Grande Resultado') && !document.querySelector('[data-place]');
+        }), true);
+        await screenshot('virada-' + theme, '9');
+      } finally { await resumeTurnFrames(); }
+      await waitUi(() => Boolean(document.querySelector('[data-podium] [data-reveal]')), 'revelação manual');
+      assert.equal(await ui.run(() => window.showDoCristao.game.read()), null);
+      const rows = () => ui.run(() => [...document.querySelectorAll('[data-place]')].map(e => [Number(e.dataset.place), e.querySelector('h3').textContent, e.querySelector('p').textContent, e.lastElementChild.textContent.trim()]));
+      assert.deepEqual(await rows(), []);
+      assert.doesNotMatch(await text(), /Sarça Verde|Chama Dourada|Vinho Carmesim|Safira Celeste|\d+ pts/);
+      await screenshot('inicio-' + theme, '9');
+      const expected = [
+        [1, 'Sarça Verde', '2 acertos diretos · 0 roubos', '50 pts'],
+        [2, 'Safira Celeste', '1 acerto direto · 1 roubo', '25 pts'],
+        [3, 'Chama Dourada', '1 acerto direto · 0 roubos', '10 pts'],
+        [4, 'Vinho Carmesim', '0 acertos diretos · 1 roubo', '5 pts'],
+      ];
+      for (let n = 1; n <= 4; n++) {
+        await click('[data-reveal]');
+        if (n === 1) await click('[data-reveal]');
+        await delay(620);
+        assert.deepEqual(await rows(), expected.slice(-n));
+        assert.equal(await ui.run(() => !!document.querySelector('[data-champions]')), n === 4);
+        if (n === 2) await screenshot('parcial-' + theme, '9');
+      }
+      assert.equal(await ui.run(() => document.querySelector('[data-champions]').textContent), 'Sarça Verde');
+      assert.equal(await ui.run(() => !!document.querySelector('canvas[data-celebration]') && document.getAnimations().some(a => a.animationName === 'cup-victory')), true);
+      await screenshot('vitoria-' + theme, '9');
+      for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+        await ui.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+        await delay(230);
+        assert.equal(await ui.run(() => [...document.querySelectorAll('[data-book-content], [data-podium] ol')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)), true);
+        await screenshot(`final-${theme}-${height}`, '9');
+      }
+      if (dark) {
+        await button('Nova Gincana');
+        await configReady();
+        assert.equal(await ui.run(() => document.querySelectorAll('[data-team-id]').length), 2);
+        await returnToMenu();
+      } else {
+        await button('Voltar ao Menu');
+        await menuReady();
+      }
+    }
+    await ui.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  });
+
+  await test('Última pergunta oferece encerramento, permite desfazer e anuncia o empate em conjunto', async () => {
+    await setReducedMotion(true);
+    const fixture = podiumFixture(defaults.slice(0, 2));
+    fixture.config.teams = fixture.config.teams.slice(0, 2);
+    fixture.history = [{ number: 1, result: 'correct' }];
+    await resumeForPodium(fixture);
+    await click('[data-question-number="2"]');
+    await click('ol[aria-label="Alternativas"] li:first-child button');
+    await button('Confirmar resposta');
+    await button('Voltar ao mural');
+    await waitUi(() => document.querySelector('[role="dialog"]')?.textContent.includes('Todas as perguntas'), 'oferta de encerramento');
+    await button('Voltar ao mural', '[role="dialog"]');
+    await button('Desfazer');
+    await button('Sim, desfazer');
+    await click('[data-question-number="2"]');
+    await click('ol[aria-label="Alternativas"] li:first-child button');
+    await button('Confirmar resposta');
+    await button('Voltar ao mural');
+    await button('Sim, Encerrar');
+    await waitUi(() => Boolean(document.querySelector('[data-reveal]')), 'pódio sem movimento');
+    await click('[data-reveal]');
+    await waitUi(() => document.querySelectorAll('[data-champions] li').length === 2, 'campeãs empatadas');
+    assert.deepEqual(await ui.run(() => [...document.querySelectorAll('[data-place]')].map(el => el.dataset.place)), ['1', '1']);
+    assert.equal(await ui.run(() => document.getAnimations().some(a => a.animationName === 'cup-victory')), false);
+    await screenshot('empate', '9');
+    await delay(500);
+    await button('Voltar ao Menu');
     await menuReady();
     await setReducedMotion(false);
   });

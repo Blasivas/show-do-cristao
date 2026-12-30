@@ -31,7 +31,7 @@ Cada etapa também traz uma seção **"Pontos a validar"**: são dúvidas e suge
 - [x] **Etapa 6:** Mural de Perguntas (Índice Interativo) *(Concluído e validado em 27/11/2026)*
 - [x] **Etapa 7:** Tela de Pergunta Ativa, Cronômetro & Controles do Apresentador *(Concluído e validado em 27/11/2026)*
 - [x] **Etapa 8:** Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático *(Concluído e validado em 30/12/2026)*
-- [ ] **Etapa 9:** Tela de Encerramento & Grande Pódio (Revelação e Confetes)
+- [x] **Etapa 9:** Tela de Encerramento & Grande Pódio *(Concluído e validado em 30/12/2026)*
 - [ ] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção
 - [ ] **Etapa 11:** Qualidade: Lint, Testes Automatizados & Testes Integrados de Ponta a Ponta
 - [ ] **Etapa 12:** Geração do Instalador Windows (`.exe` com `electron-builder`)
@@ -105,6 +105,13 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 | D58 | 2026-12-30 | **Desfazer no cabeçalho do mural.** Após confirmação, a última pergunta volta a ficar disponível e a vez e os pontos são restaurados, inclusive em caso de roubo. |
 | D59 | 2026-12-30 | **Continuar Gincana na capa.** A partida volta ao mural com as equipes e perguntas originais. Começar outra partida exige confirmação para descartar a anterior. |
 | D60 | 2026-12-30 | **Salvar por pergunta concluída.** O aplicativo grava o resultado final, mesmo sem pontos, e atualiza o arquivo ao desfazer. A seleção de letras, o relógio e o roubo em aberto não geram gravações. |
+| D61 | 2026-12-30 | **Pódio na Bíblia aberta.** A folha do mural vira para as páginas 5 e 6, com acabamento dourado nos dois temas. |
+| D62 | 2026-12-30 | **Revelação manual.** Cada clique anuncia uma colocação, da última até a primeira. |
+| D63 | 2026-12-30 | **Empate.** Equipes com os mesmos pontos dividem o lugar e são anunciadas juntas. Todas as líderes são campeãs, sem pergunta extra. |
+| D64 | 2026-12-30 | **Estatísticas.** Cada equipe tem pontos, acertos diretos e roubos bem-sucedidos. O histórico por pergunta continua interno. |
+| D65 | 2026-12-30 | **Fim das perguntas.** Ao voltar ao mural, oferecer o encerramento com opção de cancelar para corrigir a última jogada. |
+| D66 | 2026-12-30 | **Comemoração.** A taça dourada ganha destaque e os confetes usam as cores das equipes campeãs. Os sons da comemoração ficam para a Etapa 10. |
+| D67 | 2026-12-30 | **Encerramento antecipado.** O apresentador pode confirmar o fim mesmo com perguntas disponíveis. |
 
 ---
 
@@ -587,18 +594,24 @@ O usuário aprovou a Etapa 8 em 30/12/2026 após a revisão das animações e au
 
 ---
 
-### 🔹 Etapa 9: Tela de Encerramento & Grande Pódio
-**Objetivo:** O clímax da gincana com suspense e celebração.
-- [ ] Criar página `src/pages/FinalPodium.tsx`:
-  - Animação de revelação gradual do placar secreto de cada equipe.
-  - Destaque triunfal com troféu para a equipe campeã (ou tela amigável de empate).
-  - Efeito de explosão de confetes na tela (`canvas-confetti`).
-  - Botão para "Jogar Nova Partida" ou "Voltar ao Menu".
-- **Validação:** Encerrar uma partida e verificar a exibição correta das pontuações e do vencedor.
+### 🟩 Etapa 9: Tela de Encerramento & Grande Pódio `[CONCLUÍDO E VALIDADO]`
 
-**Pontos a validar:**
-- Em caso de empate: apenas tela de empate ou "pergunta de desempate"?
-- Mostrar um resumo final (acertos, roubos por equipe)?
+- [x] Confirmar o encerramento manual ou oferecer a mesma confirmação ao esgotar as perguntas. Cancelar mantém o mural e permite desfazer. Sem respostas, encerrar volta à capa sem premiar equipes.
+- [x] Após descartar o arquivo de retomada, virar a folha do mural para o **Grande Resultado**. Se a exclusão falhar, manter a partida aberta para nova tentativa.
+- [x] Exibir a taça e a classificação oculta em `src/pages/FinalPodium.tsx`. O apresentador revela uma posição por vez. Proteção contra clique duplo evita pular colocações.
+- [x] Calcular estatísticas a partir do histórico e aplicar a mesma posição para pontuações iguais. Duas equipes em primeiro lugar são seguidas pela terceira colocada.
+- [x] Celebrar o primeiro lugar com taça animada e confetes dourados e nas cores das campeãs. Com redução de movimento, manter a taça estática e omitir os confetes.
+- [x] Fechar o livro para voltar à capa ou reabrir a configuração para uma nova gincana. Sair antes do anúncio final exige confirmação.
+
+**Verificação técnica em 30/12/2026**
+
+- Passaram os 89 testes unitários, a tipagem, o build, a verificação dedicada às animações e os 38 cenários no Electron com dados temporários.
+- O pódio foi conferido nos temas claro e noturno em 1280×720 e 1920×1080. A partida com quatro equipes verificou a virada, a ordem dos anúncios, o bloqueio do clique duplo, as estatísticas, a comemoração e as duas saídas.
+- A partida com duas equipes verificou o aviso após a última resposta, o cancelamento com correção da jogada, o empate em primeiro lugar e o modo com movimento reduzido.
+
+**Validação do usuário**
+
+O usuário aprovou a Etapa 9 em 30/12/2026 e autorizou o commit e o push. A demonstração com quatro equipes pode ser reaberta após o build com `npm run review -- --podium`.
 
 ---
 

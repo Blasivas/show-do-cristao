@@ -16,7 +16,7 @@ O **Show do Cristão** é um aplicativo instalável para Windows que permite ao 
 - **Cadastro de perguntas** dentro do app (criar, editar, excluir, importar e exportar), salvas em um arquivo JSON simples e editável.
 - **Funcionamento 100% offline**, pensado para locais sem internet (uso em notebook espelhado na TV).
 
-O projeto está em desenvolvimento. A Etapa 8 foi concluída e validada em 30/12/2026. A tela de pódio está prevista na Etapa 9 e o instalador na Etapa 12.
+O projeto está em desenvolvimento. A Etapa 9 foi concluída e validada em 30/12/2026. A próxima etapa aborda os efeitos audiovisuais e a legibilidade na TV. O instalador está previsto na Etapa 12.
 
 ---
 
@@ -119,6 +119,7 @@ npm run dev
 | `npm run test:electron` | Verifica os fluxos no Electron de produção com dados temporários; executar `npm run build` antes |
 | `npm run test:animations` | Após o build, verifica as animações da Bíblia em uma janela temporária e a fecha ao terminar |
 | `npm run review` | Após o build, executa a mesma verificação e mantém a janela aberta para conferir as animações |
+| `npm run review -- --podium` | Abre uma partida de demonstração com quatro equipes e aguarda o primeiro clique no pódio |
 | `npm run test:watch` | Executa os testes em modo contínuo, rodando de novo a cada alteração |
 | `npm run typecheck` | Verifica a tipagem do TypeScript sem gerar build |
 
@@ -133,7 +134,7 @@ O teste abre o app com uma pasta de dados temporária e remove esse perfil ao te
 
 ### Como conferir as animações da Bíblia
 
-Execute `npm run build` e depois `npm run review`. Aguarde a verificação automática terminar e a capa reaparecer antes de interagir. A janela percorre o cadastro, a configuração, o mural, a pergunta e a retomada de uma partida de teste. O teste mede posições intermediárias da capa e das folhas durante o giro e verifica a abertura da pergunta.
+Execute `npm run build` e depois `npm run review`. Aguarde a verificação automática terminar e a capa reaparecer antes de interagir. A janela percorre o cadastro, a configuração, o mural, a pergunta, a retomada de uma partida de teste e o pódio. O teste mede posições intermediárias da capa e das folhas durante o giro e verifica a abertura da pergunta e a animação da taça.
 
 O modo de revisão mantém as animações ativas apenas nessa janela e usa dados temporários. Em uma abertura normal, o aplicativo respeita a preferência de acessibilidade do Windows. Com a redução de movimento ativa, a Bíblia fica estática e as páginas mudam diretamente. A suíte `npm run test:electron` cobre os dois modos.
 
@@ -203,7 +204,14 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 
 - A gravação ocorre ao concluir cada pergunta, inclusive quando ninguém pontua, e ao desfazer. O arquivo fica em `%APPDATA%\show-do-cristao\partida.json`, separado do cadastro.
 - Um erro com roubo disponível só fecha a pergunta ao confirmar a tentativa de roubo, revelar a resposta ou voltar ao mural. Se o app fechar antes disso, a pergunta ficará disponível desde o início. Antes da primeira pergunta concluída ainda não existe partida salva.
-- **Encerrar Gincana** apaga a partida após confirmação. **Nova Gincana** permite configurar outra partida e pede confirmação antes de apagar a anterior. Se a gravação falhar, use **Tentar novamente** antes de fechar a janela.
+- **Encerrar Gincana** apaga o arquivo de retomada após confirmação. Na capa, **Nova Gincana** permite configurar outra partida e pede confirmação antes de apagar a anterior. Se a gravação falhar, use **Tentar novamente** antes de fechar a janela.
+
+### Como apresentar o resultado
+
+1. Clique em **Encerrar Gincana** no mural. A confirmação também aparece ao voltar da última pergunta. Ainda é possível cancelar e desfazer uma jogada. Se não houver nenhuma resposta, encerrar leva diretamente à capa.
+2. Ao confirmar, a folha vira para **Grande Resultado** com as posições ocultas. Clique em **Iniciar revelação** para anunciar a última colocação e use **Revelar próxima posição** para avançar até o primeiro lugar.
+3. Cada linha mostra pontos, acertos diretos e roubos bem-sucedidos. Equipes empatadas dividem a posição e aparecem juntas. Se houver empate em primeiro, todas as líderes recebem a taça. A comemoração usa dourado e as cores das campeãs.
+4. Use **Voltar ao Menu** para fechar a Bíblia ou **Nova Gincana** para abrir uma configuração nova. Não é possível retomar uma partida encerrada.
 
 [Plano de desenvolvimento](./docs/plano-desenvolvimento.md)
 
@@ -239,7 +247,8 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 - ✅ **Etapa 6 — concluída e validada em 27/11/2026:** Índice bíblico com uma linha por pergunta, um título por dificuldade, equipe da vez e bloqueio das perguntas respondidas. A folha da configuração vira para abrir o mural, e o enunciado se abre a partir da linha escolhida.
 - ✅ **Etapa 7 — concluída e validada em 27/11/2026:** Tela da pergunta com ampulheta indicativa e verificação automática. O roubo tem três alternativas disponíveis, e as perguntas respondidas ficam bloqueadas no mural.
 - ✅ **Etapa 8 — concluída e validada em 30/12/2026.** Consulta do placar com confirmação, desfazer a última jogada e retomada da gincana a partir da última pergunta concluída.
-- 🔜 A próxima etapa é o pódio e a revelação final do placar.
+- ✅ **Etapa 9 — concluída e validada em 30/12/2026.** Pódio na Bíblia aberta, revelação manual, estatísticas por equipe, vitória compartilhada e confetes.
+- 🔜 A próxima etapa inclui os efeitos audiovisuais e ajustes de projeção.
 
 > Veja o [plano de desenvolvimento](./docs/plano-desenvolvimento.md) para acompanhar o progresso detalhado de cada etapa.
 
@@ -263,7 +272,7 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 | 6 — Mural de Perguntas | ✅ Concluído e validado |
 | 7 — Tela de Pergunta, Cronômetro & Controles do Apresentador | ✅ Concluído e validado |
 | 8 — Pontuação Secreta, Roubo, Desfazer & Salvamento Automático | ✅ Concluído e validado |
-| 9 — Pódio & Revelação Final | ⏳ Pendente |
+| 9 — Pódio & Revelação Final | ✅ Concluído e validado |
 | 10 — Efeitos Audiovisuais & Ajustes de Projeção | ⏳ Pendente |
 | 11 — Qualidade: Lint, Testes Automatizados & Integrados | ⏳ Pendente |
 | 12 — Geração do Instalador `.exe` | ⏳ Pendente |

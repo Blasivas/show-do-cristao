@@ -12,7 +12,8 @@ interface MainMenuProps {
 }
 
 export default function MainMenu({ busy, onOpen }: MainMenuProps) {
-  const { gameState, loadFailed } = useGame();
+  const { gameState: game, loadFailed } = useGame();
+  const gameState = game?.finished ? null : game;
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const isAnimatingRef = useRef(busy);
   const isBusy = busy;

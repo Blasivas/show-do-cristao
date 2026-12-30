@@ -112,6 +112,20 @@ export function getRanking(state: GameState): TeamScore[] {
     .sort((a, b) => b.score - a.score);
 }
 
+/** A mesma posição é anunciada em conjunto para todas as equipes empatadas. */
+export function getPodium(state: GameState) {
+  const ranking = getRanking(state);
+  const standings = ranking.map(({ team, score }) => ({
+    team,
+    score,
+    place: ranking.findIndex(entry => entry.score === score) + 1,
+    correct: state.history.filter(play => play.teamId === team.id && play.result === 'correct').length,
+    steals: state.history.filter(play => play.steal?.teamId === team.id && play.steal.result === 'correct').length,
+  }));
+  const positions = [...new Set(standings.map(entry => entry.place))].reverse();
+  return { standings, positions };
+}
+
 /** Equipe(s) com a maior pontuação; mais de uma significa empate */
 export function getWinners(state: GameState): Team[] {
   const ranking = getRanking(state);

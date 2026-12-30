@@ -9,14 +9,18 @@ import { useGame } from '@/contexts/GameContext';
 import { getAnsweredIds } from '@/game/engine';
 import { getTeamPresetById } from '@/game/teams';
 import QuestionView from './QuestionView';
+import PageTurnLayer from '@/components/PageTurnLayer';
+import { HonorsPage, StandingsPage } from './FinalPodium';
+import { playPageFlipSound } from '@/services/audioService';
 
 type Dialog = 'end' | 'undo' | 'reveal' | 'scores';
 
 export default function GameBoard() {
   const { gameState, currentTeam, nextTeam, activeQuestion, openQuestion, resolveCurrentQuestion,
-    goToScreen, resetGame, isGameOver, undo, scores, saveFailed, retrySave } = useGame();
+    goToScreen, clearSavedGame, endGame, screen, isGameOver, undo, scores, saveFailed, retrySave } = useGame();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [ending, setEnding] = useState(false);
+  const [turning, setTurning] = useState(false);
   const [endFailed, setEndFailed] = useState(false);
   const [openingFrom, setOpeningFrom] = useState<DOMRect | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -52,14 +56,37 @@ export default function GameBoard() {
 
   const closeDialog = () => setDialog(null);
 
+  useLayoutEffect(() => {
+    if (screen === 'board' && isGameOver) openDialog('end');
+  }, [screen, isGameOver]);
+
+  useLayoutEffect(() => {
+    if (!turning) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finish = () => { if (preference.matches || document.hidden) endGame(); };
+    preference.addEventListener('change', finish);
+    document.addEventListener('visibilitychange', finish);
+    finish();
+    return () => {
+      preference.removeEventListener('change', finish);
+      document.removeEventListener('visibilitychange', finish);
+    };
+  }, [turning, endGame]);
+
   async function confirmEnd() {
     setEnding(true);
     try {
-      await resetGame();
+      await clearSavedGame();
     } catch {
       setEndFailed(true);
       setEnding(false);
+      return;
     }
+    if (!gameState?.history.length) return endGame();
+    closeDialog();
+    playPageFlipSound();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) endGame();
+    else setTurning(true);
   }
 
   if (!gameState || !currentTeam) {
@@ -74,7 +101,7 @@ export default function GameBoard() {
   const answeredIds = getAnsweredIds(gameState);
   const remaining = gameState.questions.length - answeredIds.size;
   const teamPreset = getTeamPresetById(currentTeam.id);
-  const inactive = Boolean(dialog) || viewingQuestion;
+  const inactive = Boolean(dialog) || viewingQuestion || turning;
   const inactiveProps = inactive ? { inert: '' } : {};
 
   return (
@@ -83,6 +110,13 @@ export default function GameBoard() {
         <OpenBookLayout
           title="Mural da Gincana Bíblica"
           headingRef={heading}
+          pagesBusy={turning}
+          pagesOverlay={turning && (
+            <PageTurnLayer direction="next" onComplete={endGame}
+              front={<QuestionBoard side="right" questions={gameState.questions} answeredIds={answeredIds} />}
+              back={<HonorsPage />}
+            />
+          )}
           onBack={() => openDialog('end')}
           actions={
             <Button className="h-8" disabled={!gameState.history.length} onClick={() => openDialog('undo')}>
@@ -107,7 +141,9 @@ export default function GameBoard() {
             </div>
           }
         >
-          {(['left', 'right'] as const).map(side => (
+          {(['left', 'right'] as const).map(side => turning && side === 'right' ? (
+            <StandingsPage key={side} count={gameState.config.teams.length} />
+          ) : (
             <QuestionBoard key={side} side={side} questions={gameState.questions} answeredIds={answeredIds} finished={gameState.finished} onChoose={(number, card) => {
               if (choosing.current || dialog) return;
               choosing.current = true;
@@ -179,10 +215,12 @@ export default function GameBoard() {
 
       {dialog === 'end' && (
         <ConfirmDialog
-          title="Encerrar a Partida"
+          title={remaining ? 'Encerrar a Partida' : 'Todas as perguntas foram respondidas'}
           message={endFailed ? 'Não foi possível apagar a partida salva. Tente novamente ou continue jogando.'
-            : 'Deseja encerrar a gincana atual e voltar ao menu inicial? A partida salva será apagada.'}
-          cancelLabel="Continuar Partida"
+            : !gameState.history.length ? 'Nenhuma pergunta foi respondida. Deseja encerrar e voltar ao menu sem exibir o pódio?'
+            : <>{remaining > 0 && <p>{remaining === 1 ? 'Ainda há uma pergunta disponível.' : `Ainda há ${remaining} perguntas disponíveis.`}</p>}
+              <p>Encerrar a gincana e abrir o pódio? Você decide quando revelar cada posição. Depois de encerrar, não será possível desfazer jogadas ou retomar a partida.</p></>}
+          cancelLabel={remaining ? 'Continuar Partida' : 'Voltar ao mural'}
           busy={ending}
           onCancel={closeDialog}
           actions={[{ label: 'Sim, Encerrar', variant: 'danger', onClick: confirmEnd }]}

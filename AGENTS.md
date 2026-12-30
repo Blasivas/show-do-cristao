@@ -16,10 +16,11 @@
 - `npm run build`: build de produção (React + Electron)
 - `npm run test:animations`: após o build, verifica as animações em movimento real no Electron e fecha a janela
 - `npm run review`: após o build, verifica as animações e deixa a própria janela testada aberta na capa para o usuário
+- `npm run review -- --podium`: para revisar o encerramento, verifica as transições até o pódio e aguarda a revelação manual com quatro equipes de exemplo
 - `npm run dev`: janela do Electron; `npm start`: abre o build de produção (só existe o app Electron, sem modo navegador)
 
 ## Preservação das animações da Bíblia
-- **Não remover, encurtar nem pular as animações aprovadas sem pedido explícito do usuário.** Preservar a inclinação 3D pelo mouse, a abertura e o fechamento da capa, a virada das folhas nos dois sentidos, a virada de Configuração para o mural, a abertura da pergunta e a abertura da Bíblia ao continuar uma gincana.
+- **Não remover, encurtar nem pular as animações aprovadas sem pedido explícito do usuário.** Preservar a inclinação 3D pelo mouse, a abertura e o fechamento da capa, a virada das folhas nos dois sentidos, a virada de Configuração para o mural, a abertura da pergunta, a retomada pela capa, a virada para o pódio e a comemoração.
 - Ao alterar interface, navegação ou fluxo de partida, executar `npm run build` e `npm run test:animations`. O teste deve observar movimento intermediário. Chegar à próxima tela não basta. Rodar também `npm run test:electron` para conferir os dois temas e o modo de movimento reduzido.
 - **Para mostrar o app ao usuário com animações, usar `npm run review`** e aguardar a mensagem de sucesso. A janela interage sozinha por alguns segundos e volta à capa. Manter essa janela aberta. Não substituí-la por outra iniciada com `npm start` ou `electron .` sem conferir novamente o movimento.
 - Neste computador o Windows pode sinalizar `prefers-reduced-motion: reduce`. O modo de revisão ativa o movimento completo só no perfil temporário da janela. Preservar a preferência de acessibilidade no uso normal e não alterar configurações do Windows. Se o teste falhar, investigar e repetir antes de entregar a janela.

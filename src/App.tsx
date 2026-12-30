@@ -3,6 +3,7 @@ import { GameProvider, useGame } from '@/contexts/GameContext';
 import MainMenu from '@/pages/MainMenu';
 import QuestionManager from '@/pages/QuestionManager';
 import GameConfig from '@/pages/GameConfig';
+import FinalPodium from '@/pages/FinalPodium';
 import GameBoard from '@/pages/GameBoard';
 import { useBookTransition, type BookMotion } from '@/components/useBookTransition';
 import { playBookOpenSound, playBookCloseSound } from '@/services/audioService';
@@ -12,7 +13,8 @@ type BookScreen = BookMotion['target'];
 function GameApp() {
   const { screen, goToScreen } = useGame();
   const playing = screen === 'board' || screen === 'question-view';
-  const menuScreen = screen !== 'questions' && screen !== 'config' && !playing;
+  const menuScreen = screen === 'menu';
+  const openConfigAfterClose = useRef(false);
   const [motion, setMotion] = useState<BookMotion | null>(null);
   const activeMotion = useRef<BookMotion | null>(null);
   const focusAfterMotion = useRef<{ screen: 'menu' | BookScreen; target: BookScreen } | null>(null);
@@ -26,7 +28,7 @@ function GameApp() {
   };
 
   const closeBook = () => {
-    if (activeMotion.current || (screen !== 'questions' && screen !== 'config')) return;
+    if (activeMotion.current || (screen !== 'questions' && screen !== 'config' && screen !== 'podium')) return;
     const next: BookMotion = { direction: 'closing', target: screen, startTransform: 'rotateX(4deg) rotateY(-10deg)' };
     activeMotion.current = next;
     playBookCloseSound();
@@ -49,15 +51,20 @@ function GameApp() {
     if (motion || !focusAfterMotion.current) return;
     const next = focusAfterMotion.current;
     focusAfterMotion.current = null;
+    if (next.screen === 'menu' && openConfigAfterClose.current) {
+      openConfigAfterClose.current = false;
+      openBook('config', 'rotateX(4deg) rotateY(-10deg)');
+      return;
+    }
     const selector = next.screen === 'menu'
-      ? `[data-menu-target="${next.target}"]`
+      ? `[data-menu-target="${next.target === 'podium' ? 'config' : next.target}"]`
       : '[aria-label="Voltar ao menu inicial"]';
     document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
   }, [motion, screen]);
 
   useLayoutEffect(() => () => { activeMotion.current = null; }, []);
 
-  const destination = motion?.target ?? (screen === 'questions' || screen === 'config' ? screen : null);
+  const destination = motion?.target ?? (screen === 'questions' || screen === 'config' || screen === 'podium' ? screen : null);
   const inactiveProps = motion ? { inert: '' } : {};
 
   if (playing && !motion) return <GameBoard />;
@@ -66,7 +73,13 @@ function GameApp() {
     <div data-book-navigation="true" data-book-transition={motion?.direction} aria-busy={Boolean(motion)} className="relative h-full w-full overflow-hidden">
       {destination && (
         <div key={destination} data-book-destination={destination} {...inactiveProps} aria-hidden={motion ? true : undefined} className="absolute inset-0 h-full w-full">
-          {destination === 'board' ? <GameBoard /> : destination === 'questions' ? <QuestionManager onBack={closeBook} /> : <GameConfig onBack={closeBook} />}
+          {destination === 'board' && <GameBoard />}
+          {destination === 'questions' && <QuestionManager onBack={closeBook} />}
+          {destination === 'config' && <GameConfig onBack={closeBook} />}
+          {destination === 'podium' && <FinalPodium onBack={closeBook} onNewGame={() => {
+            openConfigAfterClose.current = true;
+            closeBook();
+          }} />}
         </div>
       )}
       {(menuScreen || motion) && (

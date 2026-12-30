@@ -6,6 +6,7 @@ import {
   getAvailableQuestions,
   getCurrentTeam,
   getNextTeam,
+  getPodium,
   getRanking,
   getScores,
   getStealPoints,
@@ -50,6 +51,33 @@ describe('createGame', () => {
   it('rejeita ids de equipe repetidos e partida sem perguntas', () => {
     expect(() => createGame(config({ teams: [teams(1)[0], teams(1)[0]] }), QUESTIONS)).toThrow();
     expect(() => createGame(config(), [])).toThrow();
+  });
+});
+
+describe('pódio', () => {
+  it('revela do último para o primeiro e soma roubos separadamente dos acertos diretos', () => {
+    let game = createGame(config({ teams: teams(3) }), QUESTIONS);
+    game = resolveQuestion(game, 'q1', 'wrong', 'correct');
+    game = resolveQuestion(game, 'q2', 'correct');
+    game = resolveQuestion(game, 'q3', 'wrong', 'wrong');
+    game = resolveQuestion(game, 'q4', 'correct');
+    const { standings, positions } = getPodium(finishGame(game));
+    expect(positions).toEqual([3, 2, 1]);
+    expect(standings.map(s => [s.team.id, s.score, s.correct, s.steals])).toEqual([
+      ['t2', 25, 1, 1], ['t1', 10, 1, 0], ['t3', 0, 0, 0],
+    ]);
+  });
+
+  it('agrupa empates na liderança e nas posições seguintes sem desempate arbitrário', () => {
+    const first = resolveQuestion(createGame(config({ teams: teams(4) }), QUESTIONS), 'q1', 'correct');
+    const result = getPodium(resolveQuestion(first, 'q4', 'correct'));
+    expect(result.positions).toEqual([3, 1]);
+    expect(result.standings.map(s => s.place)).toEqual([1, 1, 3, 3]);
+  });
+
+  it('exibe uma única posição se todas empatarem em zero', () => {
+    const game = resolveQuestion(createGame(config(), QUESTIONS), 'q1', 'wrong');
+    expect(getPodium(game).positions).toEqual([1]);
   });
 });
 

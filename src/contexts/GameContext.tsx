@@ -29,7 +29,7 @@ interface GameContextType {
   resolveCurrentQuestion: (questionId: string, result: AnswerResult, stealResult?: AnswerResult) => void;
   undo: () => void;
   endGame: () => void;
-  resetGame: () => Promise<void>;
+  clearSavedGame: () => Promise<void>;
   loadFailed: boolean;
   saveFailed: boolean;
   retrySave: () => void;
@@ -47,8 +47,7 @@ type Action =
   | { type: 'START_GAME'; config: GameConfig; questions: Question[] }
   | { type: 'OPEN_QUESTION'; number: number }
   | { type: 'SET_GAME'; gameState: GameState }
-  | { type: 'END_GAME' }
-  | { type: 'RESET_GAME' };
+  | { type: 'END_GAME' };
 
 interface State {
   screen: Screen;
@@ -71,6 +70,7 @@ function gameReducer(state: State, action: Action): State {
         ...state,
         previousScreen: state.screen,
         screen: action.screen,
+        gameState: state.gameState?.finished ? null : state.gameState,
         activeQuestionNumber: null,
       };
 
@@ -94,7 +94,8 @@ function gameReducer(state: State, action: Action): State {
       return { ...state, gameState: action.gameState };
 
     case 'END_GAME': {
-      if (!state.gameState) return state;
+      if (state.screen !== 'board' || !state.gameState) return state;
+      if (!state.gameState.history.length) return { ...initialState, previousScreen: state.screen };
       return {
         screen: 'podium',
         previousScreen: state.screen,
@@ -102,14 +103,6 @@ function gameReducer(state: State, action: Action): State {
         activeQuestionNumber: null,
       };
     }
-
-    case 'RESET_GAME':
-      return {
-        screen: 'menu',
-        previousScreen: state.screen,
-        gameState: null,
-        activeQuestionNumber: null,
-      };
 
     default:
       return state;
@@ -172,11 +165,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (state.screen === 'board' && state.gameState?.history.length) record(undoLastPlay(state.gameState));
   };
   const endGame = () => dispatch({ type: 'END_GAME' });
-  const resetGame = async () => {
+  const clearSavedGame = async () => {
     await window.showDoCristao.game.write(null);
     lastWrite.current++;
     setSaveFailed(false);
-    dispatch({ type: 'RESET_GAME' });
   };
 
   if (loading) return null;
@@ -205,7 +197,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         resolveCurrentQuestion,
         undo,
         endGame,
-        resetGame,
+        clearSavedGame,
         loadFailed,
         saveFailed,
         retrySave: () => { if (state.gameState) void save(state.gameState); },

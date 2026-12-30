@@ -1,6 +1,7 @@
 export interface TeamPreset {
   id: string;
   defaultName: string;
+  confetti: string[];
   roman: string;
   colorName: string;
   description: string;
@@ -19,6 +20,7 @@ export interface TeamPreset {
 export const TEAM_PRESETS: TeamPreset[] = [
   {
     id: 'equipe-1',
+    confetti: ['#13834e', '#68e5a3'],
     defaultName: 'Sarça Verde',
     roman: 'Equipe I',
     colorName: 'Verde Institucional',
@@ -36,6 +38,7 @@ export const TEAM_PRESETS: TeamPreset[] = [
   },
   {
     id: 'equipe-2',
+    confetti: ['#f4a428', '#fcd453'],
     defaultName: 'Chama Dourada',
     roman: 'Equipe II',
     colorName: 'Ouro Sagrado',
@@ -53,6 +56,7 @@ export const TEAM_PRESETS: TeamPreset[] = [
   },
   {
     id: 'equipe-3',
+    confetti: ['#9d123e', '#fc597a'],
     defaultName: 'Vinho Carmesim',
     roman: 'Equipe III',
     colorName: 'Rubrica Carmesim',
@@ -70,6 +74,7 @@ export const TEAM_PRESETS: TeamPreset[] = [
   },
   {
     id: 'equipe-4',
+    confetti: ['#2251bd', '#66bcff'],
     defaultName: 'Safira Celeste',
     roman: 'Equipe IV',
     colorName: 'Azul Safira',
