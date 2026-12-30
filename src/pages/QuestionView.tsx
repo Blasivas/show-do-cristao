@@ -46,6 +46,8 @@ export default function QuestionView({
   const backdrop = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const footer = useRef<HTMLElement>(null);
+  // Bloqueia ações repetidas no mesmo ciclo antes que o React troque os controles.
+  const changingPhase = useRef(false);
   const roundStatus = useRef<HTMLParagraphElement>(null);
   const timer = useQuestionTimer(timerSeconds, !openingFrom);
   const resolved = round.phase === 'resolved';
@@ -57,13 +59,15 @@ export default function QuestionView({
   const teamAccent = getTeamPresetById(respondingTeam.id)?.theme.configAccent;
 
   useLayoutEffect(() => {
+    changingPhase.current = false;
     const target = round.phase === 'offer-steal' || round.phase === 'resolved' ? roundStatus : heading;
     target.current?.focus({ preventScroll: true });
     if (round.phase === 'resolved') correctOption.current?.scrollIntoView({ block: 'nearest' });
   }, [round.phase]);
 
   function confirmAnswer() {
-    if (!answering || openingFrom || selection === null || selection === eliminatedIndex) return;
+    if (changingPhase.current || !answering || openingFrom || selection === null || selection === eliminatedIndex) return;
+    changingPhase.current = true;
     const result = selection === question.correctIndex ? 'correct' : 'wrong';
     timer.stop();
     void playEffect(result);
@@ -77,7 +81,8 @@ export default function QuestionView({
   }
 
   function offerSteal() {
-    if (round.phase !== 'offer-steal' || selection === null) return;
+    if (changingPhase.current || round.phase !== 'offer-steal' || selection === null) return;
+    changingPhase.current = true;
     setRound({ phase: 'steal', eliminatedIndex: selection });
     setSelection(null);
     if (body.current) body.current.scrollTop = 0;
@@ -88,6 +93,8 @@ export default function QuestionView({
   useLayoutEffect(() => () => stopEffect(), []);
 
   function returnToBoard() {
+    if (changingPhase.current) return;
+    changingPhase.current = true;
     if (round.phase === 'offer-steal' || round.phase === 'steal') onResolve('wrong');
     onBack();
   }
@@ -147,7 +154,7 @@ export default function QuestionView({
             <ThemeToggle labelClassName="text-[#73533e] dark:text-[#ead4a6] font-medium" />
           </div>
         </header>
-        <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] items-center py-4">
+        <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] items-center py-4">
           <section ref={paper} aria-labelledby="active-question-title" className="mx-auto flex max-h-full w-full flex-col rounded-2xl border-4 border-[#4c3020] bg-[#fffaf0] px-5 py-5 shadow-md sm:px-9 dark:border-[#6a4a31] dark:bg-[#20160e]">
             <div ref={print} className="flex min-h-0 flex-col">
               <div className="mb-4 flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-[#ded0bb] px-1 pb-3 dark:border-[#5a412a]">
@@ -163,8 +170,8 @@ export default function QuestionView({
                 {timer.duration > 0 && <Timer duration={timer.duration} remaining={timer.remaining} running={timer.running} />}
               </div>
               <div ref={body} data-question-content className="min-h-0 overflow-y-auto px-1 pb-1">
-                <p className="mb-5 break-words text-[clamp(1.75rem,2.7vw,3.25rem)] font-bold leading-tight">{question.text}</p>
-                <ol aria-label="Alternativas" className="grid gap-2">
+                <p className="mb-5 [overflow-wrap:anywhere] text-[clamp(1.75rem,2.7vw,3.25rem)] font-bold leading-tight">{question.text}</p>
+                <ol aria-label="Alternativas" className="grid grid-cols-1 gap-2">
                   {question.options.map((option, index) => {
                     const chosen = selection === index;
                     const correct = resolved && question.correctIndex === index;
@@ -185,7 +192,7 @@ export default function QuestionView({
                       <li key={index}>
                         <button ref={correct ? correctOption : undefined} type="button" aria-pressed={chosen} disabled={eliminated || !answering || Boolean(openingFrom)} onClick={() => setSelection(index)} className={`flex min-h-12 w-full items-center gap-4 rounded-lg border px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${appearance}`}>
                           <span className="grid size-[clamp(2rem,2.6vw,2.9rem)] shrink-0 place-items-center rounded-md border border-current/40 font-sans text-[clamp(1rem,1.25vw,1.45rem)] font-extrabold">{OPTION_LETTERS[index]}</span>
-                          <span className={`min-w-0 flex-1 break-words text-[clamp(1.25rem,1.78vw,2rem)] font-semibold leading-snug ${eliminated ? 'line-through' : ''}`}>{option}</span>
+                          <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] text-[clamp(1.25rem,1.78vw,2rem)] font-semibold leading-snug ${eliminated ? 'line-through' : ''}`}>{option}</span>
                           {eliminated && <span className="shrink-0 font-sans text-sm font-bold">Eliminada</span>}
                           {(correct || incorrect) && (
                             <span className="flex shrink-0 items-center gap-1.5 font-sans text-sm font-bold">
@@ -215,6 +222,8 @@ export default function QuestionView({
             {round.phase === 'offer-steal' && (
               <>
                 <button type="button" className={NEUTRAL_CONTROL} onClick={() => {
+                  if (changingPhase.current) return;
+                  changingPhase.current = true;
                   setRound({ phase: 'resolved', result: 'wrong' });
                   onResolve('wrong');
                 }}>Revelar resposta</button>

@@ -118,4 +118,6 @@ export function registerQuestionsIpc(isTrustedUrl: (url: string) => boolean) {
     const error = await shell.openPath(questionsDir());
     if (error) throw new Error(error);
   });
+
+  return () => pending;
 }

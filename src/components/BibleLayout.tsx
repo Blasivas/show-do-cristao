@@ -171,7 +171,7 @@ export default function BibleLayout({
         inactive={turning}
         footer={<><span>{side === 'left' ? 'Folha ' + (index + 1) + ' de ' + totalSpreads : 'Use ◀ e ▶ para folhear'}</span><span>Página {pageNumber}</span></>}
       >
-        <div className={clsx('flex min-h-0 flex-1 flex-col overflow-hidden', !isFull && 'justify-start space-y-1')}>
+        <div className={clsx('flex min-h-0 flex-1 flex-col overflow-y-auto', !isFull && 'justify-start space-y-1')}>
           {items.length === 0 ? (
             <p className="py-8 text-center text-xs italic text-[#73533e] dark:text-[#a89682]">{side === 'left' ? 'Nenhuma pergunta encontrada nesta folha.' : 'Fim das perguntas cadastradas neste cânon.'}</p>
           ) : items.map(({ q, number }) => (
@@ -180,7 +180,7 @@ export default function BibleLayout({
               className={clsx(
                 'border-b border-[#e2d8c6] dark:border-[#2d1e14] last:border-b-0',
                 isFull
-                  ? 'flex-1 min-h-0 flex flex-col justify-center py-1'
+                  ? 'flex-1 min-h-min flex flex-col justify-center py-1'
                   : 'py-2.5 first:pt-0',
               )}
             >
@@ -216,7 +216,7 @@ export default function BibleLayout({
                 </div>
               </div>
 
-              <p className="font-semibold text-[12px] sm:text-[12.5px] text-[#1c1917] dark:text-[#faf7f0] mb-1 leading-snug font-serif">
+              <p title={q.text} className="line-clamp-1 [@media(min-height:800px)]:line-clamp-2 [overflow-wrap:anywhere] font-semibold text-[12px] sm:text-[12.5px] text-[#1c1917] dark:text-[#faf7f0] mb-1 leading-snug font-serif">
                 {q.text}
               </p>
 
@@ -242,7 +242,7 @@ export default function BibleLayout({
                         )}>
                           {LETTERS[i]}
                         </span>
-                        <span className="truncate text-[10.5px] sm:text-[11px]">{opt}</span>
+                        <span title={opt} className="truncate text-[10.5px] sm:text-[11px]">{opt}</span>
                       </div>
                       {isCorrect && <Check className="w-3 h-3 text-[#8b1e1e] dark:text-[#f87171] stroke-[3] shrink-0 ml-1" />}
                     </div>

@@ -43,6 +43,10 @@ describe('parseQuestions', () => {
     expect(q.difficulty).toBe('dificil');
   });
 
+  it.each([{ correta: ['B'] }, { dificuldade: ['facil'] }])('recusa listas no lugar de campos de texto %j', patch => {
+    expect(() => parseQuestions([valid, { ...valid, ...patch }])).toThrow('Pergunta 2');
+  });
+
   it('indica o número da pergunta com problema', () => {
     expect(() => parseQuestions([valid, { ...valid, pergunta: ' ' }])).toThrow('Pergunta 2');
     expect(() => parseQuestions([{ ...valid, alternativas: ['a', 'b', 'c'] }])).toThrow('4 alternativas');

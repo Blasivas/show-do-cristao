@@ -35,6 +35,21 @@ describe('retomada da gincana', () => {
     expect(getScores(empty)['equipe-1']).toBe(0);
   });
 
+  it('restaura 500 respostas fora de ordem, preservando roubos, turnos e desfazer', () => {
+    const bank = Array.from({ length: 500 }, (_, i) => ({ ...questions[i % 2], id: 'item-' + i }));
+    let game = createGame(config, bank);
+    for (let i = bank.length - 1; i >= 0; i--) {
+      game = i % 2 ? resolveQuestion(game, bank[i].id, 'wrong', 'correct') : resolveQuestion(game, bank[i].id, 'correct');
+    }
+    const restored = restoreGame(serializeGame(game));
+    expect(getScores(restored)).toEqual({ 'equipe-2': 0, 'equipe-1': 6250 });
+    expect(getAvailableQuestions(restored)).toHaveLength(0);
+    const undone = undoLastPlay(restored);
+    expect(getAvailableQuestions(undone)).toEqual([restored.questions[0]]);
+    expect(getCurrentTeam(undone)).toEqual(config.teams[1]);
+    expect(getScores(undone)['equipe-1']).toBe(6240);
+  });
+
   it.each([
     ['versão desconhecida', { version: 2 }],
     ['equipe repetida', { config: { ...config, teams: [config.teams[0], config.teams[0]] } }],

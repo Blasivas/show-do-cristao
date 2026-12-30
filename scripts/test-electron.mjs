@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkCompleteMatches } from './check-matches.mjs';
 import { podiumFixture } from './podium-fixture.mjs';
 import { checkAudioPanel, monitorAudio } from './check-audio.mjs';
 import { spawn } from 'node:child_process';
@@ -720,13 +721,12 @@ async function stopOwnElectron() {
   }
 }
 
-try {
-  await Promise.all(['dist/index.html', 'dist-electron/main.js', 'dist-electron/preload.cjs'].map((file) => fs.access(path.join(root, file))));
-  profile = await fs.mkdtemp(path.join(os.tmpdir(), testPrefix));
+const env = { ...process.env };
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.VITE_DEV_SERVER_URL;
+
+async function startElectron() {
   const [rendererPort, mainPort] = await freePorts();
-  const env = { ...process.env };
-  delete env.ELECTRON_RUN_AS_NODE;
-  delete env.VITE_DEV_SERVER_URL;
   child = spawn(executable, ['.', `--user-data-dir=${profile}`, `--remote-debugging-port=${rendererPort}`, '--remote-debugging-address=127.0.0.1', `--inspect=127.0.0.1:${mainPort}`], { cwd: root, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   child.on('error', (error) => { logs += `\n${error.message}`; });
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => { logs = (logs + data).slice(-16000); });
@@ -744,6 +744,25 @@ try {
   await ui.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   // A sessão Windows pode preferir reduzir animações; cada cenário controla a preferência sem alterar o sistema.
   await ui.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+}
+
+// Fecha a janela nativa e exige saída normal antes de abrir outro processo no mesmo perfil.
+async function restartElectron() {
+  await main.run(() => {
+    const { BrowserWindow } = globalThis.__sdc51.electron;
+    setImmediate(() => BrowserWindow.getAllWindows()[0].close());
+  });
+  for (const socket of sockets.splice(0)) socket.close();
+  await waitFor(() => child.exitCode !== null, 'saída normal do processo');
+  assert.equal(child.exitCode, 0);
+  main = ui = null;
+  await startElectron();
+}
+
+try {
+  await Promise.all(['dist/index.html', 'dist-electron/main.js', 'dist-electron/preload.cjs'].map((file) => fs.access(path.join(root, file))));
+  profile = await fs.mkdtemp(path.join(os.tmpdir(), testPrefix));
+  await startElectron();
   const fixtures = path.join(profile, 'fixtures');
   await fs.mkdir(fixtures);
   const defaults = JSON.parse(await fs.readFile(path.join(root, 'src/data/perguntas.json'), 'utf-8'));
@@ -2058,6 +2077,88 @@ try {
   await test('Saída de áudio dos oito efeitos, volume, mudo e persistência nos dois temas', async () => {
     await checkAudioPanel({ ui, click, reloadMenu, waitUi, screenshot, setMenuTheme });
   });
+
+  await fs.writeFile(bankFile(), JSON.stringify(defaults));
+  await setReducedMotion(true);
+  await test('Criação, edição durante fechamento, reabertura e exclusão preservam as demais perguntas', async () => {
+    await openManager();
+    await newQuestion('Pergunta temporária');
+    await button('Salvar', '[role="dialog"]');
+    await waitUi(() => !document.querySelector('[role="dialog"]'), 'cadastro salvo');
+    assert.equal((await bank())[7].pergunta, 'Pergunta temporária');
+    await click('[data-book-page="right"] article:nth-of-type(4) button[title^="Editar"]');
+    await fill('#question-text', 'Pergunta revisada');
+    await click('[aria-label="Marcar alternativa D como correta"]');
+    await main.run(file => {
+      const state = globalThis.__sdc51;
+      const rename = state.fs.rename;
+      state.fs.rename = async (...args) => {
+        if (args[1] === file) {
+          state.writing = true;
+          await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        return rename(...args);
+      };
+    }, bankFile());
+    await button('Salvar', '[role="dialog"]');
+    await waitFor(() => main.run(() => globalThis.__sdc51.writing), 'gravação em curso');
+    await restartElectron();
+    await menuReady();
+    assert.equal((await bank())[7].pergunta, 'Pergunta revisada');
+    assert.equal((await bank())[7].correta, 'D');
+    await setReducedMotion(true);
+    await setMenuTheme(true);
+    await openManager();
+    await click('[data-book-page="right"] article:nth-of-type(4) button[title^="Excluir"]');
+    await waitUi(() => document.querySelector('[role="dialog"]')?.textContent.includes('Pergunta revisada'), 'confirmar exclusão');
+    await screenshot('exclusao-noturno', '11');
+    await button('Excluir', '[role="dialog"]');
+    await waitUi(() => !document.querySelector('[aria-busy="true"]'), 'exclusão salva');
+    assert.deepEqual(await bank(), defaults);
+    await returnToMenu();
+  });
+
+  await test('Fechar durante o roubo e durante a abertura recupera apenas a resposta concluída', async () => {
+    await button('INICIAR GINCANA');
+    await configReady();
+    await click('[data-book-primary]');
+    await waitUi(() => !!document.querySelector('[data-game-board]'), 'mural inicial');
+    await click('[data-question-number="1"]');
+    await click('ol[aria-label="Alternativas"] li:nth-child(2) button');
+    await button('Confirmar resposta');
+    await button('Voltar ao mural');
+    await click('[data-question-number="2"]');
+    await click('ol[aria-label="Alternativas"] li:nth-child(2) button');
+    await button('Confirmar resposta');
+    await button('Dar chance de roubo');
+    await click('ol[aria-label="Alternativas"] li:first-child button');
+    for (const interruptOpening of [true, false]) {
+      await restartElectron();
+      await waitUi(() => !!document.querySelector('[data-menu-target="board"]'), 'partida na capa após reabrir');
+      const saved = JSON.parse(await ui.run(() => window.showDoCristao.game.read()));
+      assert.deepEqual(saved.history, [{ number: 1, result: 'correct' }]);
+      await setReducedMotion(true);
+      await button('CONTINUAR GINCANA');
+      await waitUi(() => document.querySelector('[data-question-number="1"]')?.disabled, 'primeira pergunta bloqueada');
+      assert.match(await text(), /Vez de escolher Chama Dourada/);
+      assert.equal(await ui.run(() => document.querySelectorAll('[data-question-number]:enabled').length), 19);
+      if (interruptOpening) {
+        await setReducedMotion(false);
+        await click('[data-question-number="2"]');
+        await waitUi(() => !!document.querySelector('[data-question-opening]'), 'abertura em curso');
+      }
+    }
+    await button('Desfazer');
+    await button('Sim, desfazer');
+    assert.equal(await ui.run(() => document.querySelectorAll('[data-question-number]:enabled').length), 20);
+    await button('Encerrar Gincana');
+    await button('Sim, Encerrar');
+    await menuReady();
+  });
+
+  await checkCompleteMatches({ ui, main, defaults, test, button, click, waitUi, menuReady, configReady, screenshot,
+    setMenuTheme, openManager, returnToMenu, leavePodium, writeBank: data => fs.writeFile(bankFile(), JSON.stringify(data)) });
+  await setReducedMotion(false);
 
   await test('Banco inválido bloqueia a partida e oferece acesso ao cadastro', async () => {
     await fs.writeFile(bankFile(), '{arquivo inválido');

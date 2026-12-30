@@ -18,7 +18,9 @@
     "review": "node scripts/review-electron.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint . --max-warnings 0",
+    "check": "npm run lint && npm test && npm run build && npm run test:animations && npm run test:electron"
   },
   "dependencies": {
     "@fontsource/roboto": "5.3.0",
@@ -26,22 +28,24 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-pageflip": "2.0.3",
-    "tailwind-merge": "^3.5.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "4.3.3",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "24.19.1",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "6.1.1",
-    "electron": "44.4.5",
+    "electron": "44.13.3",
+    "eslint": "10.17.0",
+    "globals": "17.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5.7.2",
-    "vite": "8.3.1",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
     "vite-plugin-electron": "1.1.2",
-    "vitest": "5.0.2"
+    "vitest": "5.1.2"
   }
 }

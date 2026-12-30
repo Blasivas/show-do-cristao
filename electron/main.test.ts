@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   setPath: vi.fn(),
   mkdir: vi.fn(),
   quit: vi.fn(),
-  register: vi.fn(),
+  register: vi.fn(() => async () => {}),
   ready: vi.fn(() => Promise.resolve()),
 }));
 
@@ -80,6 +80,21 @@ describe('instância única do aplicativo', () => {
     expect(state.windows[0].restore).toHaveBeenCalledOnce();
     expect(state.windows[0].show).toHaveBeenCalledOnce();
     expect(state.windows[0].focus).toHaveBeenCalledOnce();
+  });
+
+  it.skipIf(process.platform === 'darwin')('aguarda a gravação de perguntas antes de encerrar a última janela no Windows', async () => {
+    let complete!: () => void;
+    const saving = new Promise<void>(resolve => { complete = resolve; });
+    const wait = vi.fn(() => saving);
+    state.register.mockReturnValueOnce(wait);
+    await import('./main');
+    state.windows = [];
+    const closing = state.listeners.get('window-all-closed')!();
+    expect(wait).toHaveBeenCalledOnce();
+    expect(state.quit).not.toHaveBeenCalled();
+    complete();
+    await closing;
+    expect(state.quit).toHaveBeenCalledOnce();
   });
 
   it('aplica a pasta de testes aos dados e à sessão antes de iniciar o aplicativo', async () => {

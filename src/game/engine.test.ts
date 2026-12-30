@@ -42,6 +42,10 @@ describe('createGame', () => {
     expect(getScores(game)).toEqual({ t1: 0, t2: 0 });
   });
 
+  it('recusa perguntas diferentes com o mesmo identificador', () => {
+    expect(() => createGame(config(), [QUESTIONS[0], question('q1', 'medio')])).toThrow(/identificadores das perguntas/);
+  });
+
   it('aceita de 2 a 4 equipes', () => {
     expect(() => createGame(config({ teams: teams(1) }), QUESTIONS)).toThrow();
     expect(() => createGame(config({ teams: teams(4) }), QUESTIONS)).not.toThrow();
@@ -184,7 +188,8 @@ describe('desfazer e fim de jogo', () => {
 
     const ended = finishGame(resolveQuestion(createGame(config(), QUESTIONS), 'q1', 'correct'));
     expect(isGameOver(ended)).toBe(true);
-    expect(isGameOver(undoLastPlay(ended))).toBe(true);
+    expect(undoLastPlay(ended)).toBe(ended);
+    expect(getScores(undoLastPlay(ended))).toEqual({ t1: 10, t2: 0 });
   });
 
   it('ranking ordenado, vencedor único e empate', () => {

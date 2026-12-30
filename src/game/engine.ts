@@ -25,6 +25,9 @@ export function createGame(config: GameConfig, questions: Question[]): GameState
   if (questions.length === 0) {
     throw new Error('A partida precisa ter pelo menos uma pergunta.');
   }
+  if (new Set(questions.map(q => q.id)).size !== questions.length) {
+    throw new Error('Os identificadores das perguntas devem ser únicos.');
+  }
   return { config, questions, history: [], finished: false };
 }
 
@@ -47,7 +50,8 @@ export function getAvailableQuestions(state: GameState): Question[] {
   return state.questions.filter((q) => !answered.has(q.id));
 }
 
-export const isGameOver = (state: GameState) => state.finished || getAvailableQuestions(state).length === 0;
+// Cada pergunta tem um id único e só pode gerar uma jogada, mesmo com roubo.
+export const isGameOver = (state: GameState) => state.finished || state.history.length === state.questions.length;
 
 /**
  * Registra a decisão final do apresentador para uma pergunta.
@@ -64,7 +68,7 @@ export function resolveQuestion(
 
   const question = state.questions.find((q) => q.id === questionId);
   if (!question) throw new Error('Pergunta não encontrada.');
-  if (getAnsweredIds(state).has(questionId)) throw new Error('Esta pergunta já foi respondida.');
+  if (state.history.some(play => play.questionId === questionId)) throw new Error('Esta pergunta já foi respondida.');
 
   const team = getCurrentTeam(state);
   const play: Play = {
@@ -89,7 +93,7 @@ export function resolveQuestion(
 
 /** Desfaz apenas a última jogada; não reabre uma partida encerrada pelo apresentador */
 export function undoLastPlay(state: GameState): GameState {
-  if (state.history.length === 0) return state;
+  if (state.finished || state.history.length === 0) return state;
   return { ...state, history: state.history.slice(0, -1) };
 }
 

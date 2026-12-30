@@ -17,7 +17,7 @@ O **Show do Cristão** é um aplicativo instalável para Windows que permite ao 
 - **Cadastro de perguntas** dentro do app (criar, editar, excluir, importar e exportar), salvas em um arquivo JSON simples e editável.
 - **Funcionamento 100% offline**, pensado para locais sem internet (uso em notebook espelhado na TV).
 
-O projeto está em desenvolvimento. A Etapa 10 foi concluída e validada em 30/12/2026. A Etapa 11 trata de qualidade e testes integrados. O instalador está previsto na Etapa 12.
+A Etapa 11 foi concluída e validada em 30/12/2026. Consulte o [relatório de qualidade](./docs/relatorio-qualidade.md) para ver os testes, as correções e os limites da verificação. O instalador está previsto na Etapa 12.
 
 ---
 
@@ -30,6 +30,7 @@ O projeto está em desenvolvimento. A Etapa 10 foi concluída e validada em 30/1
 | **Tailwind CSS 4** | Estilização com paleta institucional da IPB |
 | **Electron** | Janela nativa do Windows (sem navegador) |
 | **Node.js** | Acesso ao sistema de arquivos local |
+| **ESLint** | Análise estática do código da aplicação e dos scripts |
 | **Vitest** | Testes unitários (regras do jogo, perguntas e armazenamento) |
 | **electron-builder** *(Etapa 12)* | Geração do instalador `.exe` para Windows |
 
@@ -94,7 +95,7 @@ show-do-cristao/
 ## 🚀 Como Executar em Desenvolvimento
 
 ### Pré-requisitos
-- [Node.js 22.12+](https://nodejs.org/) instalado (exigido pelo Electron)
+- [Node.js 24 LTS](https://nodejs.org/) recomendado para desenvolvimento e testes. O Electron exige pelo menos 22.12. Na série 22, use 22.18 ou posterior para incluir as dependências do ESLint.
 
 ### Instalação
 ```bash
@@ -116,6 +117,8 @@ npm run dev
 | `npm run dev` | Abre o app na janela nativa do Electron com recarregamento automático |
 | `npm run build` | Valida o TypeScript e gera o build de produção (`dist/` e `dist-electron/`) |
 | `npm start` | Abre o build de produção na janela do Electron (rodar `npm run build` antes) |
+| `npm run check` | Verificação completa antes de cada entrega, incluindo o Electron |
+| `npm run lint` | Verifica o código e falha em caso de erro ou aviso |
 | `npm test` | Executa os testes unitários (Vitest) |
 | `npm run test:electron` | Verifica os fluxos no Electron de produção com dados temporários; executar `npm run build` antes |
 | `npm run test:animations` | Após o build, verifica as animações da Bíblia em uma janela temporária e a fecha ao terminar |
@@ -124,12 +127,15 @@ npm run dev
 | `npm run test:watch` | Executa os testes em modo contínuo, rodando de novo a cada alteração |
 | `npm run typecheck` | Verifica a tipagem do TypeScript sem gerar build |
 
-### Verificação dos fluxos no Electron
+### Verificação antes da entrega
 
 ```bash
-npm run build
-npm run test:electron
+npm run check
 ```
+
+O comando executa, em sequência, ESLint, Vitest, o build com verificação de tipos, o teste das animações e os cenários integrados do Electron. Ele para na primeira falha. Use uma sessão gráfica do Windows e deixe as janelas de teste em primeiro plano até o fim.
+
+A suíte inclui três partidas consecutivas de 20 perguntas, com 2, 3 e 4 equipes. Ela bloqueia requisições externas na sessão de teste durante essas partidas, verifica a gravação de cada resposta e confere os resultados no pódio. Também fecha e reabre o Electron para testar a recuperação dos dados e exercita bancos com 100 e 500 perguntas.
 
 O teste abre o app com uma pasta de dados temporária e remove esse perfil ao terminar. A Bíblia do menu, o layout compartilhado entre cadastro e configuração, o mural e a pergunta ativa são conferidos em 1280×720 e 1920×1080. As falhas de leitura e gravação e as escolhas de arquivos são simuladas apenas no processo criado pelo teste. As perguntas reais do usuário são preservadas. Capturas dos fluxos ficam em `scratch/`, pasta ignorada pelo Git.
 
@@ -262,7 +268,8 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 - ✅ **Etapa 8 — concluída e validada em 30/12/2026.** Consulta do placar com confirmação, desfazer a última jogada e retomada da gincana a partir da última pergunta concluída.
 - ✅ **Etapa 9 — concluída e validada em 30/12/2026.** Pódio na Bíblia aberta, revelação manual, estatísticas por equipe, vitória compartilhada e confetes.
 - ✅ **Etapa 10 — concluída e validada em 30/12/2026.** Efeitos offline, volume e mudo persistentes, teste de som e texto dimensionado para a TV.
-- 🔜 A próxima etapa trata de qualidade e testes integrados.
+- ✅ **Etapa 11 — concluída e validada em 30/12/2026.** Testes de partidas completas, retomada, uso offline e resistência. O [relatório de qualidade](./docs/relatorio-qualidade.md) detalha as correções.
+- 🔜 A próxima etapa trata do instalador para Windows.
 
 > Veja o [plano de desenvolvimento](./docs/plano-desenvolvimento.md) para acompanhar o progresso detalhado de cada etapa.
 
@@ -288,7 +295,7 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 | 8 — Pontuação Secreta, Roubo, Desfazer & Salvamento Automático | ✅ Concluído e validado |
 | 9 — Pódio & Revelação Final | ✅ Concluído e validado |
 | 10 — Efeitos Audiovisuais & Ajustes de Projeção | ✅ Concluído e validado |
-| 11 — Qualidade: Lint, Testes Automatizados & Integrados | ⏳ Pendente |
+| 11 — Qualidade: Lint, Testes Automatizados & Integrados | ✅ Concluído e validado |
 | 12 — Geração do Instalador `.exe` | ⏳ Pendente |
 | 13 — CI/CD (GitHub Actions e/ou GitLab) | ⏳ Pendente |
 

@@ -49,10 +49,12 @@ export function parseQuestions(raw: unknown): Question[] {
     const optionError = validateOptions(alternativas!).find(Boolean);
     if (optionError) fail(optionError);
 
-    const correctIndex = LETTERS.indexOf(String(entry.correta ?? '').trim().toUpperCase() as (typeof LETTERS)[number]);
+    if (typeof entry.correta !== 'string') fail('a resposta correta deve ser uma letra.');
+    if (typeof entry.dificuldade !== 'string') fail('a dificuldade deve ser um texto.');
+    const correctIndex = LETTERS.indexOf(entry.correta!.trim().toUpperCase() as (typeof LETTERS)[number]);
     if (correctIndex === -1) fail('a resposta correta deve ser "A", "B", "C" ou "D".');
 
-    const difficulty = normalize(String(entry.dificuldade ?? '')) as Difficulty;
+    const difficulty = normalize(entry.dificuldade!) as Difficulty;
     if (!DIFFICULTIES.includes(difficulty)) fail('a dificuldade deve ser "facil", "medio" ou "dificil".');
 
     return {

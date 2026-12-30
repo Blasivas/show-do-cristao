@@ -141,8 +141,8 @@ export default function QuestionManager({ onBack }: { onBack: () => void }) {
       title: `Excluir pergunta ${number}?`,
       message: (
         <>
-          <p className="font-medium text-[#1c1917] font-serif">“{q.text}”</p>
-          <p className="text-xs text-[#5c4738] font-serif">Essa ação não pode ser desfeita diretamente pelo app.</p>
+          <p className="font-medium text-[#1c1917] dark:text-[#faf7f0] break-words font-serif">“{q.text}”</p>
+          <p className="text-xs text-[#5c4738] dark:text-[#ddd1c1] font-serif">Essa ação não pode ser desfeita diretamente pelo app.</p>
         </>
       ),
       actions: [
@@ -180,14 +180,14 @@ export default function QuestionManager({ onBack }: { onBack: () => void }) {
       setConfirmation({
         title: `Importar ${count} ${count === 1 ? 'pergunta' : 'perguntas'}?`,
         message: (
-          <div className="space-y-2 text-xs text-[#5c4738] font-serif">
+          <div className="space-y-2 text-xs text-[#5c4738] dark:text-[#ddd1c1] font-serif">
             <p>Escolha como deseja aplicar as perguntas importadas:</p>
             <ul className="list-disc pl-5 space-y-1">
               {load.status === 'ok' && <li>
-                <strong className="text-[#1c1917]">Adicionar às existentes:</strong> acrescenta as perguntas novas ao final de cada nível de dificuldade.
+                <strong className="text-[#1c1917] dark:text-[#faf7f0]">Adicionar às existentes:</strong> acrescenta as perguntas novas ao final de cada nível de dificuldade.
               </li>}
               <li>
-                <strong className="text-[#1c1917]">Substituir todas:</strong> substitui o banco atual pelas importadas (com backup automático).
+                <strong className="text-[#1c1917] dark:text-[#faf7f0]">Substituir todas:</strong> substitui o banco atual pelas importadas (com backup automático).
               </li>
             </ul>
           </div>

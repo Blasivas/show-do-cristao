@@ -182,6 +182,14 @@ describe('getGameQuestions', () => {
     expect(state.file).toBe('JSON quebrado');
   });
 
+  it('preserva a causa original para diagnóstico de falhas na leitura', async () => {
+    const { api } = fakeApi();
+    const cause = new Error('Disco indisponível.');
+    vi.spyOn(api, 'readOrCreate').mockRejectedValue(cause);
+    useApi(api);
+    await expect(getGameQuestions()).rejects.toMatchObject({ cause });
+  });
+
   it('erro de acesso impede carregar a partida e apresenta mensagem legível', async () => {
     const { api, state } = fakeApi('arquivo original');
     vi.spyOn(api, 'readOrCreate').mockRejectedValue(new Error("Error invoking remote method 'questions:read-or-create': Error: Acesso negado."));

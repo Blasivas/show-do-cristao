@@ -1,15 +1,12 @@
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { restoreGame, serializeGame } from '@/game/savedGame';
-import type { AnswerResult, GameConfig, GameState, Question, Team, TeamScore } from '@/types/game';
+import type { AnswerResult, GameConfig, GameState, Question, Team } from '@/types/game';
 import {
   createGame,
   getCurrentTeam,
   getNextTeam,
-  getAvailableQuestions,
   getAnsweredIds,
   getScores,
-  getRanking,
-  getWinners,
   isGameOver,
   resolveQuestion,
   undoLastPlay,
@@ -20,7 +17,6 @@ export type Screen = 'menu' | 'questions' | 'config' | 'board' | 'question-view'
 
 interface GameContextType {
   screen: Screen;
-  previousScreen: Screen | null;
   goToScreen: (screen: Screen) => void;
   gameState: GameState | null;
   startGame: (config: GameConfig, questions: Question[]) => void;
@@ -35,10 +31,7 @@ interface GameContextType {
   retrySave: () => void;
   currentTeam: Team | null;
   nextTeam: Team | null;
-  availableQuestions: Question[];
   scores: Record<string, number>;
-  ranking: TeamScore[];
-  winners: Team[];
   isGameOver: boolean;
 }
 
@@ -51,14 +44,12 @@ type Action =
 
 interface State {
   screen: Screen;
-  previousScreen: Screen | null;
   gameState: GameState | null;
   activeQuestionNumber: number | null;
 }
 
 const initialState: State = {
   screen: 'menu',
-  previousScreen: null,
   gameState: null,
   activeQuestionNumber: null,
 };
@@ -68,7 +59,6 @@ function gameReducer(state: State, action: Action): State {
     case 'SET_SCREEN':
       return {
         ...state,
-        previousScreen: state.screen,
         screen: action.screen,
         gameState: state.gameState?.finished ? null : state.gameState,
         activeQuestionNumber: null,
@@ -77,7 +67,6 @@ function gameReducer(state: State, action: Action): State {
     case 'START_GAME':
       return {
         screen: 'board',
-        previousScreen: state.screen,
         gameState: createGame(action.config, action.questions),
         activeQuestionNumber: null,
       };
@@ -87,7 +76,7 @@ function gameReducer(state: State, action: Action): State {
       if (state.screen !== 'board' || !gameState || gameState.finished || !Number.isInteger(action.number)) return state;
       const question = gameState.questions[action.number - 1];
       if (!question || getAnsweredIds(gameState).has(question.id)) return state;
-      return { ...state, screen: 'question-view', previousScreen: state.screen, activeQuestionNumber: action.number };
+      return { ...state, screen: 'question-view', activeQuestionNumber: action.number };
     }
 
     case 'SET_GAME':
@@ -95,10 +84,9 @@ function gameReducer(state: State, action: Action): State {
 
     case 'END_GAME': {
       if (state.screen !== 'board' || !state.gameState) return state;
-      if (!state.gameState.history.length) return { ...initialState, previousScreen: state.screen };
+      if (!state.gameState.history.length) return initialState;
       return {
         screen: 'podium',
-        previousScreen: state.screen,
         gameState: finishGame(state.gameState),
         activeQuestionNumber: null,
       };
@@ -175,10 +163,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const currentTeam = state.gameState ? getCurrentTeam(state.gameState) : null;
   const nextTeam = state.gameState ? getNextTeam(state.gameState) : null;
-  const availableQuestions = state.gameState ? getAvailableQuestions(state.gameState) : [];
   const scores = state.gameState ? getScores(state.gameState) : {};
-  const ranking = state.gameState ? getRanking(state.gameState) : [];
-  const winners = state.gameState ? getWinners(state.gameState) : [];
   const gameOver = state.gameState ? isGameOver(state.gameState) : false;
   const number = state.activeQuestionNumber;
   const question = number === null ? undefined : state.gameState?.questions[number - 1];
@@ -188,7 +173,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     <GameContext.Provider
       value={{
         screen: state.screen,
-        previousScreen: state.previousScreen,
         goToScreen,
         gameState: state.gameState,
         startGame,
@@ -203,10 +187,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         retrySave: () => { if (state.gameState) void save(state.gameState); },
         currentTeam,
         nextTeam,
-        availableQuestions,
         scores,
-        ranking,
-        winners,
         isGameOver: gameOver,
       }}
     >

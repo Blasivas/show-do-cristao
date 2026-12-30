@@ -7,10 +7,12 @@
 - Toda a comunicação e a documentação são em português.
 
 ## Ambiente
-- Node.js 24 LTS via nvm-windows (mínimo 22.12, exigido pelo Electron).
+- Node.js 24 LTS via nvm-windows. O Electron exige no mínimo 22.12. Para executar o ESLint e o check na série 22, as dependências de desenvolvimento exigem 22.18 ou posterior.
 - Novas dependências: fixar a versão exata e preferir versões publicadas há mais de 7 dias.
 
 ## Comandos de verificação
+- **Executar `npm run check` antes de cada entrega.** O comando roda o ESLint, os testes unitários, a tipagem no build e as duas verificações do Electron em sequência. Corrigir falhas e repetir a verificação antes de entregar.
+- `npm run lint`: ESLint sem avisos
 - `npm test`: testes unitários (Vitest)
 - `npm run typecheck`: tipagem TypeScript
 - `npm run build`: build de produção (React + Electron)

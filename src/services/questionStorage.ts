@@ -71,7 +71,7 @@ export async function getGameQuestions(): Promise<Question[]> {
     if (result.status === 'invalid') throw new Error(result.error);
     return result.questions;
   } catch (error) {
-    throw new Error(`Não foi possível carregar as perguntas: ${errorMessage(error)}`);
+    throw new Error(`Não foi possível carregar as perguntas: ${errorMessage(error)}`, { cause: error });
   }
 }
 

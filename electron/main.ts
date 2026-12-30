@@ -80,11 +80,11 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    registerQuestionsIpc(isTrustedUrl);
+    const waitForQuestions = registerQuestionsIpc(isTrustedUrl);
     const waitForGame = registerGameIpc(isTrustedUrl);
     app.on('window-all-closed', async () => {
       if (process.platform === 'darwin') return;
-      await waitForGame();
+      await Promise.all([waitForQuestions(), waitForGame()]);
       if (BrowserWindow.getAllWindows().length === 0) app.quit();
     });
     createWindow();

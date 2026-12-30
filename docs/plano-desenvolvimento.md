@@ -33,7 +33,7 @@ Cada etapa também traz uma seção **"Pontos a validar"**: são dúvidas e suge
 - [x] **Etapa 8:** Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático *(Concluído e validado em 30/12/2026)*
 - [x] **Etapa 9:** Tela de Encerramento & Grande Pódio *(Concluído e validado em 30/12/2026)*
 - [x] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção *(Concluído e validado em 30/12/2026)*
-- [ ] **Etapa 11:** Qualidade: Lint, Testes Automatizados & Testes Integrados de Ponta a Ponta
+- [x] **Etapa 11:** Qualidade, lint e testes integrados de ponta a ponta *(Concluído e validado em 30/12/2026)*
 - [ ] **Etapa 12:** Geração do Instalador Windows (`.exe` com `electron-builder`)
 - [ ] **Etapa 13:** Automação com CI/CD (GitHub Actions e/ou GitLab CI/CD) *(Para aprendizado)*
 
@@ -120,6 +120,13 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 | D73 | 2026-12-30 | **Controle de som.** Alto-falante junto ao tema, início em 50%, preferência de volume e mudo salva e prévia dos efeitos. |
 | D74 | 2026-12-30 | **Leitura na TV.** Ajustar tamanhos de texto à resolução e preservar o formato da Bíblia aberta. |
 | D75 | 2026-12-30 | **Regressões.** Preservar as animações da Bíblia e testar também os sinais de áudio no Electron. |
+| D76 | 2026-12-30 | **Automação.** Ampliar a suíte existente no Electron com conferência visual das capturas. |
+| D77 | 2026-12-30 | **Partidas completas.** Simular 20 perguntas com 2, 3 e 4 equipes, verificando as jogadas e o pódio. |
+| D78 | 2026-12-30 | **Resistência.** Testar cliques repetidos, interrupções, textos extensos, bancos de 100 e 500 perguntas, falhas de arquivo, partidas consecutivas e funcionamento offline. |
+| D79 | 2026-12-30 | **Limpeza.** Remover código e dependências sem uso e revisar desempenho e memória. |
+| D80 | 2026-12-30 | **Verificação obrigatória.** Rodar `npm run check` antes de cada entrega e registrar a regra no `AGENTS.md`. |
+| D81 | 2026-12-30 | **Relatório.** Registrar os resultados, as falhas encontradas, as correções e as pendências. |
+| D82 | 2026-12-30 | **Interface.** Preservar o desenho aprovado e corrigir apenas defeitos. |
 
 ---
 
@@ -648,16 +655,22 @@ Na TV e nas caixas do evento, verificar o volume em relação à voz do apresent
 
 ---
 
-### 🔹 Etapa 11: Qualidade — Lint, Testes Automatizados & Testes Integrados
-**Objetivo:** Garantir estabilidade total antes de gerar o instalador.
-- [ ] Configurar **ESLint** e criar os scripts `lint` e `typecheck` no `package.json` (usados também na Etapa 13).
-- [ ] Ampliar a cobertura de testes do Vitest (motor de regras, serviço de armazenamento).
-- [ ] Simular uma partida inteira de 10 a 20 perguntas.
-- [ ] Testar cenários de borda: encerramento no meio do jogo, todas as perguntas esgotadas, empates, desfazer, retomar partida após fechamento.
-- [ ] Validar cadastro de novas perguntas personalizadas, edições e exclusões.
+### 🟩 Etapa 11: Qualidade e testes integrados `[CONCLUÍDO E VALIDADO]`
 
-**Pontos a validar:**
-- Testes de ponta a ponta automatizados (ex.: Playwright com Electron) ou apenas roteiro de testes manuais?
+O objetivo é identificar regressões antes da geração do instalador. Os sete pontos foram aprovados para implementação em 30/12/2026 e registrados nas decisões D76 a D82.
+
+- [x] Configurar ESLint e reunir lint, Vitest, tipagem, build e testes do Electron em `npm run check`.
+- [x] Ampliar os testes de regras, restauração e armazenamento.
+- [x] Atualizar Electron para 44.13.3, Vite para 8.4.5 e Vitest para 5.1.2. Verificar as dependências com `npm audit`.
+- [x] Jogar 20 perguntas com cada quantidade de equipes e comparar as pontuações e estatísticas com um cálculo independente.
+- [x] Exercitar empates, desfazer, encerramento, gravação durante fechamento e retomada após reiniciar o processo.
+- [x] Verificar cadastro, edição, exclusão, falhas de arquivo, textos extensos e bancos grandes nos dois temas.
+- [x] Revisar o código sem alterar a identidade visual nem a duração das animações.
+- [x] Documentar os resultados e limites no [relatório de qualidade](./relatorio-qualidade.md).
+
+**Validação do usuário**
+
+O usuário aprovou a Etapa 11 em 30/12/2026 e autorizou o commit e o push.
 
 ---
 
