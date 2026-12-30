@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { playEffect, stopEffect } from '@/services/audioService';
 import confetti from 'canvas-confetti';
 import clsx from 'clsx';
 import { Crown, LockKeyhole, RotateCcw, Sparkles } from 'lucide-react';
@@ -86,8 +87,8 @@ export function StandingsPage({ count, revealed = [], actions }: {
               <li key={team.id} data-place={place} className={clsx('podium-row podium-entry', theme?.configCard)}>
                 <span className={clsx('podium-medal', place === 1 && 'podium-gold')}>{place}º</span>
                 <div className="min-w-0 flex-1">
-                  <h3 className={clsx('break-words text-xl font-bold leading-tight', theme?.configAccent)}>{team.name}</h3>
-                  <p className="mt-0.5 text-sm leading-tight">
+                  <h3 className={clsx('break-words text-[clamp(1.25rem,1.45vw,1.7rem)] font-bold leading-tight', theme?.configAccent)}>{team.name}</h3>
+                  <p className="mt-0.5 text-[clamp(.95rem,1.05vw,1.25rem)] leading-tight">
                     {correct} {correct === 1 ? 'acerto direto' : 'acertos diretos'} · {steals} {steals === 1 ? 'roubo' : 'roubos'}
                   </p>
                 </div>
@@ -110,6 +111,7 @@ export default function FinalPodium({ onBack, onNewGame }: { onBack: () => void;
   const lastClick = useRef(-Infinity);
   const [podium] = useState(() => gameState && getPodium(gameState));
   const [winners] = useState(() => podium?.standings.filter(entry => entry.place === 1).map(entry => entry.team) ?? []);
+  useEffect(() => () => stopEffect(), []);
   if (!gameState || !podium) return null;
 
   const { standings, positions } = podium;
@@ -119,6 +121,7 @@ export default function FinalPodium({ onBack, onNewGame }: { onBack: () => void;
     const now = performance.now();
     if (now - lastClick.current < 450) return;
     lastClick.current = now;
+    void playEffect(step + 1 === positions.length ? 'victory' : 'roll');
     setStep(step + 1);
   }
 

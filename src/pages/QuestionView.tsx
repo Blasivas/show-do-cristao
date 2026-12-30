@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, X } from 'lucide-react';
+import SoundControl from '@/components/SoundControl';
+import { playEffect, stopEffect } from '@/services/audioService';
 import ThemeToggle from '@/components/ThemeToggle';
 import Timer, { useQuestionTimer } from '@/components/Timer';
 import { DIFFICULTY_BADGE, DIFFICULTY_LABEL } from '@/components/difficulty';
@@ -64,6 +66,7 @@ export default function QuestionView({
     if (!answering || openingFrom || selection === null || selection === eliminatedIndex) return;
     const result = selection === question.correctIndex ? 'correct' : 'wrong';
     timer.stop();
+    void playEffect(result);
     if (result === 'wrong' && round.phase === 'answering' && stealTeam) {
       setRound({ phase: 'offer-steal' });
       return;
@@ -78,8 +81,11 @@ export default function QuestionView({
     setRound({ phase: 'steal', eliminatedIndex: selection });
     setSelection(null);
     if (body.current) body.current.scrollTop = 0;
+    void playEffect('steal');
     timer.start();
   }
+
+  useLayoutEffect(() => () => stopEffect(), []);
 
   function returnToBoard() {
     if (round.phase === 'offer-steal' || round.phase === 'steal') onResolve('wrong');
@@ -131,12 +137,15 @@ export default function QuestionView({
   return (
     <div className="absolute inset-0 z-1" data-question-opening={openingFrom ? 'true' : undefined}>
       <div ref={backdrop} aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#fdfbf7] via-[#faf7f0] to-[#f3ebd9] dark:from-[#18110b] dark:via-[#120a06] dark:to-[#0a0503]" />
-      <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col px-4 sm:px-7">
-        <header ref={header} className="flex shrink-0 items-center justify-between gap-4 border-b border-[#d5c6b0] py-3 dark:border-[#51351f]">
+      <div className="relative mx-auto flex h-full w-full max-w-[min(94vw,92rem)] flex-col px-4 sm:px-7">
+        <header ref={header} className="relative z-20 flex shrink-0 items-center justify-between gap-4 border-b border-[#d5c6b0] py-3 dark:border-[#51351f]">
           <button type="button" onClick={returnToBoard} className="inline-flex items-center gap-2 rounded-lg border border-[#d5c6b0] bg-[#fffcf5] px-3 py-2 text-sm font-bold hover:bg-[#f5ebd7] focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-[#7b5939] dark:bg-[#2d1d13] dark:hover:bg-[#3d2719]">
             <ArrowLeft aria-hidden="true" className="size-4" /> Voltar ao mural
           </button>
-          <ThemeToggle labelClassName="text-[#73533e] dark:text-[#ead4a6] font-medium" />
+          <div className="flex items-center gap-1">
+            <SoundControl />
+            <ThemeToggle labelClassName="text-[#73533e] dark:text-[#ead4a6] font-medium" />
+          </div>
         </header>
         <main className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] items-center py-4">
           <section ref={paper} aria-labelledby="active-question-title" className="mx-auto flex max-h-full w-full flex-col rounded-2xl border-4 border-[#4c3020] bg-[#fffaf0] px-5 py-5 shadow-md sm:px-9 dark:border-[#6a4a31] dark:bg-[#20160e]">
@@ -144,17 +153,17 @@ export default function QuestionView({
               <div className="mb-4 flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-[#ded0bb] px-1 pb-3 dark:border-[#5a412a]">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1 ref={heading} id="active-question-title" tabIndex={-1} className="text-xl font-bold text-[#881f25] outline-none dark:text-[#f1d293]">Pergunta {number}</h1>
+                    <h1 ref={heading} id="active-question-title" tabIndex={-1} className="text-[clamp(1.3rem,1.8vw,1.85rem)] font-bold text-[#881f25] outline-none dark:text-[#f1d293]">Pergunta {number}</h1>
                     <span className={`rounded-full border px-3 py-0.5 font-sans text-sm font-bold ${DIFFICULTY_BADGE[question.difficulty]}`}>{DIFFICULTY_LABEL[question.difficulty]}</span>
                   </div>
-                  <p className="mt-1 break-words text-sm font-medium sm:text-base">
+                  <p className="mt-1 break-words text-[clamp(1.125rem,1.55vw,1.65rem)] font-medium leading-tight">
                     {stealing ? 'Chance de roubo para ' : 'Vez de '}<strong className={teamAccent}>{respondingTeam.name}</strong>
                   </p>
                 </div>
                 {timer.duration > 0 && <Timer duration={timer.duration} remaining={timer.remaining} running={timer.running} />}
               </div>
               <div ref={body} data-question-content className="min-h-0 overflow-y-auto px-1 pb-1">
-                <p className="mb-5 break-words text-[clamp(1.65rem,2.55vw,3rem)] font-bold leading-tight">{question.text}</p>
+                <p className="mb-5 break-words text-[clamp(1.75rem,2.7vw,3.25rem)] font-bold leading-tight">{question.text}</p>
                 <ol aria-label="Alternativas" className="grid gap-2">
                   {question.options.map((option, index) => {
                     const chosen = selection === index;
@@ -175,8 +184,8 @@ export default function QuestionView({
                     return (
                       <li key={index}>
                         <button ref={correct ? correctOption : undefined} type="button" aria-pressed={chosen} disabled={eliminated || !answering || Boolean(openingFrom)} onClick={() => setSelection(index)} className={`flex min-h-12 w-full items-center gap-4 rounded-lg border px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${appearance}`}>
-                          <span className="grid size-8 shrink-0 place-items-center rounded-md border border-current/30 font-sans text-base font-extrabold">{OPTION_LETTERS[index]}</span>
-                          <span className={`min-w-0 flex-1 break-words text-[clamp(1.125rem,1.6vw,1.6rem)] font-semibold leading-snug ${eliminated ? 'line-through' : ''}`}>{option}</span>
+                          <span className="grid size-[clamp(2rem,2.6vw,2.9rem)] shrink-0 place-items-center rounded-md border border-current/40 font-sans text-[clamp(1rem,1.25vw,1.45rem)] font-extrabold">{OPTION_LETTERS[index]}</span>
+                          <span className={`min-w-0 flex-1 break-words text-[clamp(1.25rem,1.78vw,2rem)] font-semibold leading-snug ${eliminated ? 'line-through' : ''}`}>{option}</span>
                           {eliminated && <span className="shrink-0 font-sans text-sm font-bold">Eliminada</span>}
                           {(correct || incorrect) && (
                             <span className="flex shrink-0 items-center gap-1.5 font-sans text-sm font-bold">
@@ -194,7 +203,7 @@ export default function QuestionView({
         </main>
         <footer ref={footer} className="flex min-h-15 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#d5c6b0] py-2 font-sans text-sm dark:border-[#51351f]">
           {!answering && (
-            <p ref={roundStatus} role="status" tabIndex={-1} className={`font-bold outline-none ${wrong ? 'text-rose-800 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300'}`}>
+            <p ref={roundStatus} role="status" tabIndex={-1} className={`text-[clamp(1rem,1.2vw,1.25rem)] font-bold outline-none ${wrong ? 'text-rose-800 dark:text-rose-300' : 'text-emerald-800 dark:text-emerald-300'}`}>
               {wrong ? 'Resposta incorreta.' : 'Resposta correta.'}
               {round.phase === 'offer-steal' && <> {stealTeam?.name} pode tentar o roubo.</>}
             </p>

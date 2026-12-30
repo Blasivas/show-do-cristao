@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { podiumFixture } from './podium-fixture.mjs';
+import { checkAudioPanel, monitorAudio } from './check-audio.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -1646,6 +1647,7 @@ try {
   });
 
   await test('Roubo bloqueia a letra eliminada e o mural bloqueia cada pergunta confirmada', async () => {
+    const audio = await monitorAudio(ui);
     const questions = await bank();
     let number = 1;
     const time = () => ui.run(() => Number.parseInt(document.querySelector('[role="timer"]').textContent, 10));
@@ -1679,14 +1681,23 @@ try {
     await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'mural com tempo de 10 segundos');
     await openCurrent();
     assert.equal(await time(), 10);
+    const initialTones = (await audio.tones()).length;
+    await waitFor(async () => (await audio.files()).includes(0.68), 'areia ao abrir pergunta com tempo');
     const controls = await ui.run(() => [...document.querySelectorAll('footer button')].map(button => [button.textContent.trim(), button.disabled]));
     assert.deepEqual(controls, [['Confirmar resposta', true]], 'Só a confirmação deve aparecer e ela exige uma letra.');
 
     await waitFor(async () => await time() <= 9, 'areia caindo');
+    assert.equal((await audio.tones()).length, initialTones, 'O tique-taque não deve tocar no começo da pergunta.');
     assert.ok(Number.parseFloat(await upperSand()) < 50, 'A areia deve baixar durante a contagem.');
     await waitFor(async () => await time() === 5, 'aviso nos últimos cinco segundos');
     assert.match(await ui.run(() => document.querySelector('[data-hourglass]').className), /animate-pulse/);
     await waitFor(async () => await time() === 0, 'tempo esgotado', 8000);
+    const countdown = (await audio.tones()).slice(initialTones);
+    assert.equal(countdown.length, 8, 'Cinco tiques e as três frequências simultâneas do sino.');
+    for (let i = 1; i <= 5; i++) {
+      const interval = countdown[i][1] - countdown[i - 1][1];
+      assert.ok(interval > 0.65 && interval < 1.35, 'Os tiques devem acompanhar os segundos da ampulheta.');
+    }
     assert.equal(await upperSand(), '0%');
     assert.match(await text(), /Tempo esgotado/);
     assert.doesNotMatch(await text(), /Resposta correta|Resposta incorreta|pode tentar o roubo/);
@@ -1698,11 +1709,13 @@ try {
     await button('Confirmar resposta');
     assert.match(await text(), /Resposta incorreta/);
     assert.match(await text(), /Chama Dourada pode tentar o roubo/);
+    assert.equal((await audio.tones()).length - initialTones, 10, 'O erro confirmado toca uma única vez.');
     assert.doesNotMatch(await text(), /Resposta correta/);
     assert.equal(await ui.run(() => Boolean(document.querySelector('ol[aria-label="Alternativas"] button[aria-pressed="true"] .lucide-x'))), true);
     await screenshot('erro-oferta-de-roubo', '7');
     await button('Dar chance de roubo');
     assert.equal(await time(), 10);
+    assert.equal((await audio.tones()).length - initialTones, 12, 'O início do roubo dispara o suspense.');
     assert.match(await text(), /Chance de roubo para Chama Dourada/);
     assert.equal(await ui.run(() => document.querySelectorAll('ol[aria-label="Alternativas"] button[aria-pressed="true"]').length), 0);
     assert.doesNotMatch(await text(), /Resposta correta|Resposta incorreta/);
@@ -1737,7 +1750,9 @@ try {
     await button('Confirmar resposta');
     await button('Dar chance de roubo');
     await choose(rightLetter());
+    const beforeCorrect = (await audio.tones()).length;
     await button('Confirmar resposta');
+    assert.equal((await audio.tones()).length - beforeCorrect, 2, 'O acerto no roubo toca uma única vez.');
     assert.match(await text(), /Resposta correta/);
     assert.doesNotMatch(await text(), /Resposta incorreta|Dar chance de roubo/);
 
@@ -1782,11 +1797,13 @@ try {
       await button('INICIAR GINCANA');
       await configReady();
       await button('Sem limite');
+      const audio = await monitorAudio(ui);
       await click('[aria-label="Permitir roubo de pergunta"]');
       await click('[data-book-primary]');
       await waitUi(() => Boolean(document.querySelector('[data-game-board]')), 'mural sem limite de tempo');
       await click('[data-question-number="1"]');
       await waitUi(() => Boolean(document.querySelector('[data-question-content]')), 'folha longa sem cronômetro');
+      assert.equal((await audio.files()).includes(0.68), false, 'Sem limite não toca areia.');
       assert.equal(await ui.run(() => Boolean(document.querySelector('[role="timer"]'))), false);
       assert.equal(await ui.run(() => {
         const content = document.querySelector('[data-question-content]');
@@ -1949,6 +1966,7 @@ try {
       await ui.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
       await setMenuTheme(dark);
       await resumeForPodium(podiumFixture(defaults));
+      const audio = await monitorAudio(ui);
       await button('Encerrar Gincana');
       assert.match(await text(), /14 perguntas disponíveis/);
       await button('Continuar Partida');
@@ -1984,6 +2002,7 @@ try {
         if (n === 2) await screenshot('parcial-' + theme, '9');
       }
       assert.equal(await ui.run(() => document.querySelector('[data-champions]').textContent), 'Sarça Verde');
+      assert.deepEqual((await audio.files()).filter(duration => duration >= 1), [1.08, 1.08, 1.08, 5], 'Cada colocação tem um rufar e só o primeiro lugar dispara a fanfarra.');
       assert.equal(await ui.run(() => !!document.querySelector('canvas[data-celebration]') && document.getAnimations().some(a => a.animationName === 'cup-victory')), true);
       await screenshot('vitoria-' + theme, '9');
       for (const [width, height] of [[1280, 720], [1920, 1080]]) {
@@ -2034,6 +2053,10 @@ try {
     await button('Voltar ao Menu');
     await menuReady();
     await setReducedMotion(false);
+  });
+
+  await test('Saída de áudio dos oito efeitos, volume, mudo e persistência nos dois temas', async () => {
+    await checkAudioPanel({ ui, click, reloadMenu, waitUi, screenshot, setMenuTheme });
   });
 
   await test('Banco inválido bloqueia a partida e oferece acesso ao cadastro', async () => {

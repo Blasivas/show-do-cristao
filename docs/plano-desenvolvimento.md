@@ -32,7 +32,7 @@ Cada etapa também traz uma seção **"Pontos a validar"**: são dúvidas e suge
 - [x] **Etapa 7:** Tela de Pergunta Ativa, Cronômetro & Controles do Apresentador *(Concluído e validado em 27/11/2026)*
 - [x] **Etapa 8:** Pontuação Secreta, Roubo a 50%, Desfazer & Salvamento Automático *(Concluído e validado em 30/12/2026)*
 - [x] **Etapa 9:** Tela de Encerramento & Grande Pódio *(Concluído e validado em 30/12/2026)*
-- [ ] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção
+- [x] **Etapa 10:** Efeitos Audiovisuais & Ajustes de Projeção *(Concluído e validado em 30/12/2026)*
 - [ ] **Etapa 11:** Qualidade: Lint, Testes Automatizados & Testes Integrados de Ponta a Ponta
 - [ ] **Etapa 12:** Geração do Instalador Windows (`.exe` com `electron-builder`)
 - [ ] **Etapa 13:** Automação com CI/CD (GitHub Actions e/ou GitLab CI/CD) *(Para aprendizado)*
@@ -112,6 +112,14 @@ Decisões já tomadas. Novas decisões devem ser adicionadas aqui conforme o des
 | D65 | 2026-12-30 | **Fim das perguntas.** Ao voltar ao mural, oferecer o encerramento com opção de cancelar para corrigir a última jogada. |
 | D66 | 2026-12-30 | **Comemoração.** A taça dourada ganha destaque e os confetes usam as cores das equipes campeãs. Os sons da comemoração ficam para a Etapa 10. |
 | D67 | 2026-12-30 | **Encerramento antecipado.** O apresentador pode confirmar o fim mesmo com perguntas disponíveis. |
+| D68 | 2026-12-30 | **Áudio offline.** Manter a síntese dos efeitos curtos e incluir gravações originais do rufar e da comemoração no build. |
+| D69 | 2026-12-30 | **Sem música contínua.** Reservar o áudio para eventos do jogo e manter espaço para a voz do apresentador. |
+| D70 | 2026-12-30 | **Ampulheta.** Areia no início, um tique por segundo nos cinco segundos finais e um toque de sino ao zerar. O tempo continua indicativo. |
+| D71 | 2026-12-30 | **Respostas.** Sons distintos e curtos para acerto, erro e início de roubo. Marcar uma letra permanece silencioso. |
+| D72 | 2026-12-30 | **Comemoração.** Rufar nas posições intermediárias e fanfarra com aplausos por cinco segundos ao revelar a vitória. |
+| D73 | 2026-12-30 | **Controle de som.** Alto-falante junto ao tema, início em 50%, preferência de volume e mudo salva e prévia dos efeitos. |
+| D74 | 2026-12-30 | **Leitura na TV.** Ajustar tamanhos de texto à resolução e preservar o formato da Bíblia aberta. |
+| D75 | 2026-12-30 | **Regressões.** Preservar as animações da Bíblia e testar também os sinais de áudio no Electron. |
 
 ---
 
@@ -615,21 +623,28 @@ O usuário aprovou a Etapa 9 em 30/12/2026 e autorizou o commit e o push. A demo
 
 ---
 
-### 🔹 Etapa 10: Efeitos Audiovisuais & Ajustes de Projeção
-**Objetivo:** Dar o clima de auditório de TV ao evento.
-- [ ] Criar `src/services/audioService.ts`:
-  - Sons sintetizados via Web Audio API (dispensa arquivos pesados externos):
-    - Tique-taque de tensão no cronômetro.
-    - Som de acerto (comemoração).
-    - Som de erro ("buzzer").
-    - Fanfarra final da vitória.
-  - Controle de **volume / mudo** acessível ao apresentador.
-- [ ] Revisar legibilidade e contraste das telas na TV espelhada (tamanhos fluidos, leitura à distância).
-- **Validação:** Testar os sons com fone/caixa de som e verificar as telas em resoluções 1280×720 e 1920×1080.
+### 🟩 Etapa 10: Efeitos Audiovisuais & Ajustes de Projeção `[CONCLUÍDO E VALIDADO]`
 
-**Pontos a validar:**
-- Usar arquivos de áudio reais (pasta `src/assets/audio/`) em vez de sons sintetizados?
-- Animações de transição entre telas?
+- [x] Reaproveitar o serviço de áudio da Bíblia e encaminhar todos os efeitos pelo mesmo controle de volume. A partida continua se o áudio estiver indisponível.
+- [x] Sonorizar a abertura da pergunta, a ampulheta, os resultados e o roubo. A contagem termina com um sino e permite confirmar uma letra depois do zero.
+- [x] Tocar um rufar por colocação e uma única fanfarra na vitória, simultânea à comemoração. Os arquivos locais `rufar.wav` e `vitoria.wav` foram preparados a partir dos sons originais gerados com Sound.
+- [x] Permitir testar oito efeitos e guardar volume e mudo em `localStorage`. O perfil temporário de revisão tem preferências próprias.
+- [x] Ajustar a leitura do mural, da equipe da vez, das perguntas, das alternativas, da ampulheta e do pódio. Manter o tema e as animações aprovadas.
+- [x] Verificar o sinal digital após o volume geral na janela de teste do Electron, sem microfone. Medir os níveis, o mudo durante a reprodução e a persistência ao recarregar. Conferir também os disparos nas etapas da partida.
+
+**Verificação técnica em 30/12/2026**
+
+- Passaram 98 testes unitários, a tipagem, o build de produção, a verificação dedicada às animações e os 39 cenários do Electron. As telas foram conferidas em 1280×720 e 1920×1080 nos temas claro e noturno.
+- A saída digital dos oito efeitos foi ouvida e medida. A amplitude do acerto caiu pela metade ao passar de 50% para 25% e o mudo interrompeu a comemoração. A preferência foi recuperada após recarregar a janela.
+- Na partida, a verificação registrou cinco tiques e um sino, resposta após o tempo esgotado, erro, roubo e acerto. No pódio com quatro colocações, registrou três rufares e uma fanfarra.
+
+**Validação do usuário**
+
+O usuário aprovou a Etapa 10 em 30/12/2026 e autorizou o commit e o push.
+
+**Conferência antes do evento**
+
+Na TV e nas caixas do evento, verificar o volume em relação à voz do apresentador e a legibilidade das alternativas a partir do fundo do auditório. A medição digital não avalia a acústica da sala.
 
 ---
 

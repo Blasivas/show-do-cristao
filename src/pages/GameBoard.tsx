@@ -126,13 +126,13 @@ export default function GameBoard() {
           primaryAction={{ label: 'Encerrar Gincana', icon: <Flag aria-hidden="true" className="size-4" />, onClick: () => openDialog('end') }}
           toolbar={
             <div className="flex w-full items-center justify-between gap-4">
-              <p className="truncate" aria-live="polite">
+              <p className="truncate text-[clamp(.95rem,1.15vw,1.25rem)] text-[#513620] dark:text-[#ead9bc]" aria-live="polite">
                 {isGameOver ? (remaining === 0 ? 'Todas as perguntas foram respondidas' : 'Partida encerrada') : (
                   <>Vez de escolher{' '}<strong className={teamPreset?.theme.configAccent} title={currentTeam.name}>{currentTeam.name}</strong></>
                 )}
               </p>
               <div className="flex shrink-0 items-center gap-4">
-                <p className="tabular-nums"><strong>{remaining}</strong> de {gameState.questions.length} disponíveis</p>
+                <p className="text-[clamp(.875rem,1vw,1.1rem)] tabular-nums"><strong>{remaining}</strong> de {gameState.questions.length} disponíveis</p>
                 <button type="button" onClick={() => openDialog('reveal')}
                   className="inline-flex items-center gap-1.5 border-l border-current/30 py-1 pl-4 text-[11px] hover:underline">
                   <Eye aria-hidden="true" className="size-3.5" /> Ver placar
@@ -149,6 +149,7 @@ export default function GameBoard() {
               choosing.current = true;
               lastChosen.current = number;
               setOpeningFrom(card.getBoundingClientRect());
+              playPageFlipSound();
               openQuestion(number);
             }} />
           ))}

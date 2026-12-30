@@ -51,7 +51,7 @@ export default function QuestionBoard({ side, questions, answeredIds, finished, 
               {entries.map(({ question, number }) => {
                 const answered = answeredIds?.has(question.id);
                 const className = clsx(
-                  'flex h-[clamp(2rem,5.2vh,3.25rem)] w-full items-center gap-2 rounded-sm px-2 text-base leading-none xl:text-lg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#8b1e1e] dark:focus-visible:outline-[#e6cc8c] motion-safe:transition-colors',
+                  'flex h-[clamp(2rem,5.2vh,3.25rem)] w-full items-center gap-2 rounded-sm px-2 text-[clamp(1.125rem,1.45vw,1.55rem)] leading-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#8b1e1e] dark:focus-visible:outline-[#e6cc8c] motion-safe:transition-colors',
                   answered || finished
                     ? 'cursor-default bg-[#eee7db] text-[#6d6054] dark:bg-[#211a14] dark:text-[#ae9e90]'
                     : 'text-[#3c2a1d] enabled:hover:bg-[#f4e8cd] dark:text-[#ede0ce] dark:enabled:hover:bg-[#312218]',
@@ -60,12 +60,12 @@ export default function QuestionBoard({ side, questions, answeredIds, finished, 
                   <>
                     <span>Pergunta</span>
                     {answered && (
-                      <span className="flex shrink-0 items-center gap-1 font-sans text-[11px] leading-tight">
+                      <span className="flex shrink-0 items-center gap-1 font-sans text-[clamp(.8rem,1vw,1rem)] leading-tight">
                         <Check aria-hidden="true" className="size-3" /> Respondida
                       </span>
                     )}
                     <span aria-hidden="true" className="h-0 flex-1 self-center translate-y-1 border-b-2 border-dotted border-[#ab987e]/65 dark:border-[#af9477]/55" />
-                    <span className={clsx('min-w-[2ch] text-right text-lg font-bold tabular-nums xl:text-xl', !answered && !finished && INDEX_SECTIONS[difficulty].accent)}>{number}</span>
+                    <span className={clsx('min-w-[2ch] text-right text-[clamp(1.25rem,1.6vw,1.8rem)] font-bold tabular-nums', !answered && !finished && INDEX_SECTIONS[difficulty].accent)}>{number}</span>
                   </>
                 );
 

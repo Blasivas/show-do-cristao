@@ -1,5 +1,6 @@
 import { useState, useRef, useLayoutEffect } from 'react';
 import { Flame, Play, BookOpen, LogOut } from 'lucide-react';
+import SoundControl from '@/components/SoundControl';
 import ThemeToggle from '@/components/ThemeToggle';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useBibleTilt } from '@/components/useBibleTilt';
@@ -37,6 +38,7 @@ export default function MainMenu({ busy, onOpen }: MainMenuProps) {
     <div className="min-h-screen w-full bg-gradient-to-b from-[#fdfbf7] via-[#faf7f0] to-[#f3ebd9] text-[#2c1d11] dark:from-[#18110b] dark:via-[#120a06] dark:to-[#0a0503] dark:text-[#ede6d8] flex items-center justify-center p-3 sm:p-5 font-serif select-none relative overflow-hidden transition-colors duration-200">
       {/* Controles Discretos no Canto Superior Direito: Tema e Sair */}
       <div data-book-menu-controls="true" className="absolute top-4 right-4 sm:top-5 sm:right-6 flex items-center space-x-3 z-30">
+        <SoundControl />
         <ThemeToggle labelClassName="text-[#73533e] dark:text-amber-200/80 font-medium" />
         <button
           type="button"

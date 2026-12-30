@@ -12,11 +12,12 @@ O **Show do Cristão** é um aplicativo instalável para Windows que permite ao 
 - **Ampulheta indicativa** por pergunta. O aplicativo verifica a letra confirmada pelo apresentador.
 - **Placar oculto** com consulta opcional no mural, histórico interno e opção de desfazer a última jogada.
 - **Salvamento automático** a cada pergunta concluída e retomada pela capa da Bíblia.
+- **Som ajustável** com efeitos para perguntas, ampulheta, roubo e pódio. Todos os efeitos funcionam offline.
 - **Regra de roubo**: se uma equipe errar, outra equipe pode tentar e ganhar **50% dos pontos**.
 - **Cadastro de perguntas** dentro do app (criar, editar, excluir, importar e exportar), salvas em um arquivo JSON simples e editável.
 - **Funcionamento 100% offline**, pensado para locais sem internet (uso em notebook espelhado na TV).
 
-O projeto está em desenvolvimento. A Etapa 9 foi concluída e validada em 30/12/2026. A próxima etapa aborda os efeitos audiovisuais e a legibilidade na TV. O instalador está previsto na Etapa 12.
+O projeto está em desenvolvimento. A Etapa 10 foi concluída e validada em 30/12/2026. A Etapa 11 trata de qualidade e testes integrados. O instalador está previsto na Etapa 12.
 
 ---
 
@@ -138,6 +139,18 @@ Execute `npm run build` e depois `npm run review`. Aguarde a verificação autom
 
 O modo de revisão mantém as animações ativas apenas nessa janela e usa dados temporários. Em uma abertura normal, o aplicativo respeita a preferência de acessibilidade do Windows. Com a redução de movimento ativa, a Bíblia fica estática e as páginas mudam diretamente. A suíte `npm run test:electron` cobre os dois modos.
 
+### Como testar o som antes da gincana
+
+1. Na capa, abra o alto-falante ao lado do seletor de tema. O volume inicial é de 50%. Escolha um efeito e clique em **Testar som**.
+2. Ajuste o volume do aplicativo. O alto-falante ao lado da barra silencia ou reativa todos os efeitos, inclusive a abertura e a virada de páginas. O volume e o mudo ficam salvos no perfil local, separadamente da partida.
+3. Antes do evento, confira o som pela saída que será usada no auditório. O aplicativo não altera o volume do Windows.
+
+O papel acompanha a abertura da pergunta. A areia soa brevemente no início da contagem. O tique-taque acompanha os cinco segundos finais e o sino avisa que o tempo acabou. A equipe ainda pode responder. **Sem limite** dispensa os sons do relógio.
+
+Acerto e erro soam ao confirmar uma letra. A chance de roubo tem um efeito próprio. No pódio, cada colocação intermediária recebe um rufar e a vitória recebe uma fanfarra de cinco segundos com aplausos, inclusive no empate. Não há música contínua.
+
+Os efeitos curtos usam a Web Audio API. Os dois arquivos em `src/assets/audio/` são gravações originais geradas com Sound e editadas para o jogo. O build inclui os WAVs e não depende da internet. Para conferir a leitura à distância, use tela cheia e alterne entre os temas claro e noturno.
+
 ### Atalhos da janela
 
 | Tecla | Ação |
@@ -248,7 +261,8 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 - ✅ **Etapa 7 — concluída e validada em 27/11/2026:** Tela da pergunta com ampulheta indicativa e verificação automática. O roubo tem três alternativas disponíveis, e as perguntas respondidas ficam bloqueadas no mural.
 - ✅ **Etapa 8 — concluída e validada em 30/12/2026.** Consulta do placar com confirmação, desfazer a última jogada e retomada da gincana a partir da última pergunta concluída.
 - ✅ **Etapa 9 — concluída e validada em 30/12/2026.** Pódio na Bíblia aberta, revelação manual, estatísticas por equipe, vitória compartilhada e confetes.
-- 🔜 A próxima etapa inclui os efeitos audiovisuais e ajustes de projeção.
+- ✅ **Etapa 10 — concluída e validada em 30/12/2026.** Efeitos offline, volume e mudo persistentes, teste de som e texto dimensionado para a TV.
+- 🔜 A próxima etapa trata de qualidade e testes integrados.
 
 > Veja o [plano de desenvolvimento](./docs/plano-desenvolvimento.md) para acompanhar o progresso detalhado de cada etapa.
 
@@ -273,7 +287,7 @@ Feche a janela do aplicativo para interromper a gincana. Ao reabrir, escolha **C
 | 7 — Tela de Pergunta, Cronômetro & Controles do Apresentador | ✅ Concluído e validado |
 | 8 — Pontuação Secreta, Roubo, Desfazer & Salvamento Automático | ✅ Concluído e validado |
 | 9 — Pódio & Revelação Final | ✅ Concluído e validado |
-| 10 — Efeitos Audiovisuais & Ajustes de Projeção | ⏳ Pendente |
+| 10 — Efeitos Audiovisuais & Ajustes de Projeção | ✅ Concluído e validado |
 | 11 — Qualidade: Lint, Testes Automatizados & Integrados | ⏳ Pendente |
 | 12 — Geração do Instalador `.exe` | ⏳ Pendente |
 | 13 — CI/CD (GitHub Actions e/ou GitLab) | ⏳ Pendente |

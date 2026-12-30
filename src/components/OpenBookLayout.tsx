@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import clsx from 'clsx';
 import { ArrowLeft } from 'lucide-react';
+import SoundControl from './SoundControl';
 import ThemeToggle from './ThemeToggle';
 
 interface PrimaryAction {
@@ -49,7 +50,8 @@ export default function OpenBookLayout({ title, headingRef, onBack, actions, pri
                 <span>{primaryAction.label}</span>
               </button>
             )}
-            <div className="ml-1 border-l border-[#d5c6b0] pl-2 dark:border-[#3d281a]">
+            <div className="ml-1 flex items-center gap-1 border-l border-[#d5c6b0] pl-2 dark:border-[#3d281a]">
+              <SoundControl />
               <ThemeToggle labelClassName="text-[#73533e] dark:text-amber-200/80 font-medium" />
             </div>
           </div>
